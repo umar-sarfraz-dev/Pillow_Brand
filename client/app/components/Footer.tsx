@@ -1,15 +1,15 @@
-import { Button, Input, Link } from "./ui";
+import { Link } from "./ui";
 
 const navigationLinks = [
   { label: "Home", to: "/" },
-  { label: "Shop", to: "/shop" },
-  { label: "About", to: "/about" },
-  { label: "Contact", to: "/contact" },
+  { label: "Shop", to: "/#categories" },
+  { label: "About", to: "/#about" },
+  { label: "Contact", to: "/#contact" },
 ];
 
 export function Footer() {
   return (
-    <footer className="storefront-footer">
+    <footer className="storefront-footer" id="contact">
       <div className="storefront-footer__inner">
         <Link to="/" className="storefront-footer__brand">
           Pillow
@@ -28,23 +28,11 @@ export function Footer() {
         </nav>
 
         <section
-          className="storefront-footer__newsletter"
-          aria-labelledby="newsletter-heading"
+          className="storefront-footer__note"
+          aria-labelledby="footer-note-heading"
         >
-          <h2 id="newsletter-heading">Newsletter</h2>
-          <div className="storefront-footer__newsletter-controls">
-            <Input
-              label="Email address"
-              type="email"
-              autoComplete="email"
-              placeholder="Your email address"
-              disabled
-            />
-            <Button type="button" disabled>
-              Sign up
-            </Button>
-          </div>
-          <p>Preview only; sign-up is disabled.</p>
+          <h2 id="footer-note-heading">Home &amp; Living</h2>
+          <p>Home textiles for the everyday spaces you call your own.</p>
         </section>
       </div>
     </footer>

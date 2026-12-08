@@ -3,9 +3,9 @@ import { Button, Link } from "./ui";
 
 const navigationLinks = [
   { label: "Home", to: "/" },
-  { label: "Shop", to: "/shop" },
-  { label: "About", to: "/about" },
-  { label: "Contact", to: "/contact" },
+  { label: "Shop", to: "/#categories" },
+  { label: "About", to: "/#about" },
+  { label: "Contact", to: "/#contact" },
 ];
 
 export function Header() {

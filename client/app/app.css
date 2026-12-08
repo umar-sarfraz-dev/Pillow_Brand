@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./components/ui/ui.css";
 @import "./components/storefront.css";
+@import "./components/product-card.css";
 
 @theme {
   --font-sans: var(--font-body);

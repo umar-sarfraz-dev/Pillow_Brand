@@ -137,6 +137,30 @@
   text-decoration-thickness: 0.12em;
 }
 
+.pillow-link--button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.2rem;
+  border: 1px solid var(--color-interactive);
+  background-color: var(--color-interactive);
+  color: var(--color-raw-cotton-cream);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.pillow-link--button:hover {
+  border-color: var(--color-interactive-hover);
+  background-color: var(--color-interactive-hover);
+  color: var(--color-primary-text);
+}
+
 .pillow-link:focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 3px;
