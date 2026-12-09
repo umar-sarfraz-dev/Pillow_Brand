@@ -1,26 +1,14 @@
 import type { Route } from "./+types/home";
-import { ProductCard, type ProductCardProps } from "../components";
+import {
+  CategoryCard,
+  ProductCard,
+  type ProductCardProps,
+} from "../components";
 import { HeroScene } from "../components/HeroScene";
+import { categories } from "../data/categories";
 import { Link } from "../components/ui";
 import "./home.css";
 
-const categories = [
-  {
-    name: "Bedsheets",
-    image: "/images/optimized/bedsheets-lifestyle.webp",
-    imageAlt: "Neutral bedsheets arranged across a bed.",
-  },
-  {
-    name: "Pillows",
-    image: "/images/optimized/pillows-lifestyle.webp",
-    imageAlt: "Neutral pillows arranged on a bed.",
-  },
-  {
-    name: "Pillow Covers",
-    image: "/images/optimized/pillow-covers-lifestyle.webp",
-    imageAlt: "A collection of neutral pillow covers arranged on a bed.",
-  },
-];
 const featuredProducts: ProductCardProps[] = [];
 
 export function meta(_args: Route.MetaArgs) {
@@ -62,24 +50,10 @@ export default function Home() {
         <div className="home-container">
           <p className="home-eyebrow">Explore</p>
           <h2 id="categories-title">Made for everyday spaces</h2>
-          <ul className="home-category-grid">
+          <ul className="category-grid">
             {categories.map((category, index) => (
-              <li key={category.name}>
-                <article className="home-category-card">
-                  <img
-                    className="home-category-card__image"
-                    src={category.image}
-                    alt={category.imageAlt}
-                    width={1152}
-                    height={864}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span className="home-category-card__index" aria-hidden="true">
-                    0{index + 1}
-                  </span>
-                  <h3>{category.name}</h3>
-                </article>
+              <li key={category.slug}>
+                <CategoryCard category={category} index={index} />
               </li>
             ))}
           </ul>

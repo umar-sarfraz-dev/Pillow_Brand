@@ -3,7 +3,7 @@ import { Button, Link } from "./ui";
 
 const navigationLinks = [
   { label: "Home", to: "/" },
-  { label: "Shop", to: "/#categories" },
+  { label: "Shop", to: "/shop" },
   { label: "About", to: "/#about" },
   { label: "Contact", to: "/#contact" },
 ];
