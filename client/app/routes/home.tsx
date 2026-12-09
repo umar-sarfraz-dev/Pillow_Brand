@@ -1,5 +1,6 @@
 import type { Route } from "./+types/home";
 import { ProductCard, type ProductCardProps } from "../components";
+import { HeroScene } from "../components/HeroScene";
 import { Link } from "../components/ui";
 import "./home.css";
 
@@ -48,16 +49,7 @@ export default function Home() {
             </Link>
           </div>
           <div className="home-hero__art">
-            <img
-              className="home-hero__image"
-              src="/images/optimized/main-bedroom-hero.webp"
-              alt="A softly lit bedroom with neutral bedding and pillows."
-              width={1344}
-              height={756}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-            />
+            <HeroScene />
           </div>
         </div>
       </section>
