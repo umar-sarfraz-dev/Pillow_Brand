@@ -3,7 +3,23 @@ import { ProductCard, type ProductCardProps } from "../components";
 import { Link } from "../components/ui";
 import "./home.css";
 
-const categories = ["Bedsheets", "Pillows", "Pillow Covers"];
+const categories = [
+  {
+    name: "Bedsheets",
+    image: "/images/optimized/bedsheets-lifestyle.webp",
+    imageAlt: "Neutral bedsheets arranged across a bed.",
+  },
+  {
+    name: "Pillows",
+    image: "/images/optimized/pillows-lifestyle.webp",
+    imageAlt: "Neutral pillows arranged on a bed.",
+  },
+  {
+    name: "Pillow Covers",
+    image: "/images/optimized/pillow-covers-lifestyle.webp",
+    imageAlt: "A collection of neutral pillow covers arranged on a bed.",
+  },
+];
 const featuredProducts: ProductCardProps[] = [];
 
 export function meta(_args: Route.MetaArgs) {
@@ -31,9 +47,17 @@ export default function Home() {
               Explore categories
             </Link>
           </div>
-          <div className="home-hero__art" aria-hidden="true">
-            <div className="home-hero__art-shape home-hero__art-shape--large" />
-            <div className="home-hero__art-shape home-hero__art-shape--small" />
+          <div className="home-hero__art">
+            <img
+              className="home-hero__image"
+              src="/images/optimized/main-bedroom-hero.webp"
+              alt="A softly lit bedroom with neutral bedding and pillows."
+              width={1344}
+              height={756}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
           </div>
         </div>
       </section>
@@ -48,12 +72,21 @@ export default function Home() {
           <h2 id="categories-title">Made for everyday spaces</h2>
           <ul className="home-category-grid">
             {categories.map((category, index) => (
-              <li key={category}>
+              <li key={category.name}>
                 <article className="home-category-card">
+                  <img
+                    className="home-category-card__image"
+                    src={category.image}
+                    alt={category.imageAlt}
+                    width={1152}
+                    height={864}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span className="home-category-card__index" aria-hidden="true">
                     0{index + 1}
                   </span>
-                  <h3>{category}</h3>
+                  <h3>{category.name}</h3>
                 </article>
               </li>
             ))}

@@ -47,51 +47,18 @@
 .home-hero__art {
   position: relative;
   overflow: hidden;
+  width: 100%;
   min-height: 22rem;
   aspect-ratio: 1.05;
   background-color: var(--color-secondary-surface);
 }
 
-.home-hero__art::before,
-.home-hero__art::after {
-  position: absolute;
-  content: "";
-}
-
-.home-hero__art::before {
-  inset: 14% 17%;
-  border: 1px solid var(--color-accent);
-  border-radius: 48% 48% 0 0;
-}
-
-.home-hero__art::after {
-  right: 12%;
-  bottom: 12%;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 50%;
-  background-color: var(--color-accent);
-}
-
-.home-hero__art-shape {
-  position: absolute;
-  background-color: var(--color-toasted-almond);
-}
-
-.home-hero__art-shape--large {
-  inset: 24% 26% 18% 24%;
-  border-radius: 50% 50% 0 0;
-  opacity: 0.5;
-}
-
-.home-hero__art-shape--small {
-  top: 18%;
-  right: 20%;
-  width: 22%;
-  height: 22%;
-  border-radius: 50%;
-  background-color: var(--color-satin-champagne-gold);
-  opacity: 0.65;
+.home-hero__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .home-section {
@@ -123,6 +90,7 @@
   position: relative;
   display: flex;
   min-height: 13rem;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   flex-direction: column;
   justify-content: space-between;
@@ -130,8 +98,22 @@
   background-color: var(--color-secondary-surface);
 }
 
+.home-category-card::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(43 35 29 / 12%),
+    transparent 34%,
+    rgb(43 35 29 / 62%)
+  );
+  content: "";
+}
+
 .home-category-card::after {
   position: absolute;
+  z-index: 2;
   top: 20%;
   right: -2rem;
   width: 9rem;
@@ -141,17 +123,31 @@
   content: "";
 }
 
+.home-category-card__image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
 .home-category-card__index {
-  color: var(--color-interactive);
+  z-index: 2;
+  color: var(--color-raw-cotton-cream);
   font-size: 0.8rem;
   letter-spacing: 0.1em;
+  text-shadow: 0 1px 3px rgb(43 35 29 / 50%);
 }
 
 .home-category-card h3 {
-  z-index: 1;
+  z-index: 2;
   margin: 2rem 0 0;
+  color: var(--color-raw-cotton-cream);
   font-size: clamp(1.35rem, 2.5vw, 1.8rem);
   font-weight: 400;
+  text-shadow: 0 1px 4px rgb(43 35 29 / 60%);
 }
 
 .home-featured {
@@ -212,6 +208,10 @@
 
   .home-hero__art {
     min-height: 17rem;
+  }
+
+  .home-category-card {
+    min-height: 0;
   }
 
   .home-product-grid {
