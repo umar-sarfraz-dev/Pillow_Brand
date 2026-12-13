@@ -33,6 +33,88 @@
   margin: 0.75rem 0 0;
 }
 
+.shop-page__catalog {
+  margin-top: clamp(3rem, 6vw, 5rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
+  border-top: 1px solid var(--color-border);
+}
+
+.shop-page__catalog-heading {
+  margin-bottom: 1.5rem;
+}
+
+.shop-page__catalog-heading .catalogue-eyebrow {
+  margin-bottom: 0.5rem;
+}
+
+.shop-page__catalog-heading h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+  font-weight: 400;
+}
+
+.shop-page__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.35fr);
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.shop-page__search {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.shop-page__search .pillow-field {
+  min-width: 0;
+}
+
+.shop-page__search-button {
+  min-width: 5.5rem;
+}
+
+.shop-page__sort {
+  min-width: 0;
+}
+
+.shop-page__product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-page__product-grid > li {
+  min-width: 0;
+}
+
+.shop-page__empty {
+  display: grid;
+  min-height: 12rem;
+  place-content: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-secondary-surface);
+  text-align: center;
+}
+
+.shop-page__empty h3,
+.shop-page__empty p {
+  margin: 0;
+}
+
+.shop-page__empty h3 {
+  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+  font-weight: 400;
+}
+
 .category-page__back {
   display: inline-flex;
   margin-top: 2rem;
@@ -53,6 +135,16 @@
   aspect-ratio: 4 / 3;
   background-color: var(--color-secondary-surface);
   object-fit: cover;
+}
+
+@supports (animation-timeline: view()) {
+  .shop-page__catalog,
+  .category-page__hero > *,
+  .category-page__empty {
+    animation: pillow-scroll-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 42%;
+  }
 }
 
 .category-page__empty {
@@ -78,8 +170,24 @@
 }
 
 @media (max-width: 40rem) {
+  .shop-page__controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shop-page__product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .category-page__hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-page__catalog,
+  .category-page__hero > *,
+  .category-page__empty {
+    animation: none;
   }
 }

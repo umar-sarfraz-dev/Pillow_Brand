@@ -19,6 +19,36 @@
 
 .product-card__image {
   object-fit: cover;
+  transform: scale(1);
+  transition: transform 850ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .product-card:hover .product-card__image {
+    transform: scale(1.04);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .product-card {
+    animation: pillow-scroll-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 42%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card {
+    animation: none;
+  }
+
+  .product-card__image {
+    transition: none;
+  }
+
+  .product-card:hover .product-card__image {
+    transform: none;
+  }
 }
 
 .product-card__placeholder {
