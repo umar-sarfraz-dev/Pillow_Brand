@@ -28,4 +28,5 @@ Pakistan
 - Secure authentication and authorization
 - Tested changes and Git checkpoints
 
-Project is currently in Phase 0: Setup and Architecture.
+The backend now has an Express/Mongoose API foundation; see
+[server/README.md](./server/README.md).
