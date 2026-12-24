@@ -210,6 +210,7 @@ function ProductEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [cloudinaryUrl, setCloudinaryUrl] = useState("");
   const [images, setImages] = useState<EditorImageItem[]>(() =>
     (product?.images ?? []).map((img, idx) => ({
       key: `saved-${idx}-${img.url}`,
@@ -309,6 +310,45 @@ function ProductEditor({
       }
       return prev.filter((item) => item.key !== key);
     });
+  }
+
+  function addCloudinaryUrl() {
+    const trimmed = cloudinaryUrl.trim();
+    if (!trimmed) return;
+    let isValid = false;
+    try {
+      const parsed = new URL(trimmed);
+      isValid =
+        parsed.protocol === "https:" &&
+        parsed.hostname === "res.cloudinary.com" &&
+        parsed.pathname.length > 1 &&
+        !trimmed.includes("..");
+    } catch {
+      isValid = false;
+    }
+
+    if (!isValid) {
+      setUploadError(
+        "Enter a valid https://res.cloudinary.com/... image URL.",
+      );
+      return;
+    }
+
+    setUploadError(null);
+    setImages((prev) => {
+      if (prev.some((item) => item.url === trimmed)) return prev;
+      return [
+        ...prev,
+        {
+          key: `cloudinary-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          kind: "saved",
+          previewUrl: trimmed,
+          url: trimmed,
+          altText: product?.name ?? "",
+        },
+      ];
+    });
+    setCloudinaryUrl("");
   }
 
   function makePrimary(index: number) {
@@ -495,6 +535,40 @@ function ProductEditor({
               {uploadError}
             </p>
           )}
+
+          <div
+            style={{
+              display: "flex",
+              gap: "0.5rem",
+              alignItems: "flex-end",
+              marginTop: "0.75rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ flex: "1 1 260px" }}>
+              <Input
+                name="cloudinaryUrlInput"
+                label="Or add a Cloudinary image URL"
+                type="url"
+                placeholder="https://res.cloudinary.com/..."
+                value={cloudinaryUrl}
+                onChange={(event) => setCloudinaryUrl(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addCloudinaryUrl();
+                  }
+                }}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={addCloudinaryUrl}
+            >
+              Add URL
+            </Button>
+          </div>
 
           {isSubmitting && (
             <p className="admin-dropzone__status" role="status">
@@ -780,9 +854,30 @@ export default function AdminProductsPage({
   const [categoryFilter, setCategoryFilter] = useState<"all" | CategorySlug>(
     "all",
   );
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const actionData = useActionData<typeof action>();
   const data = loaderData;
+  const savedNotice = searchParams.get("saved");
+
+  useEffect(() => {
+    if (savedNotice === "created") {
+      setIsCreating(false);
+    } else if (savedNotice === "updated") {
+      setEditingProductId(null);
+    }
+  }, [savedNotice]);
+
+  const clearSavedNotice = () => {
+    if (!searchParams.has("saved")) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("saved");
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   if (data.mode === "login") {
     return (
@@ -898,7 +993,6 @@ export default function AdminProductsPage({
   const selectedProduct = data.products.find(
     ({ id }) => id === editingProductId,
   );
-  const savedNotice = searchParams.get("saved");
 
   return (
     <div className="admin-portal">
@@ -983,6 +1077,7 @@ export default function AdminProductsPage({
               className="admin-topbar__create"
               disabled={isCreating}
               onClick={() => {
+                clearSavedNotice();
                 setEditingProductId(null);
                 setIsCreating(true);
               }}
@@ -1298,6 +1393,7 @@ export default function AdminProductsPage({
                                 type="button"
                                 className="admin-table__action-btn"
                                 onClick={() => {
+                                  clearSavedNotice();
                                   setIsCreating(false);
                                   setEditingProductId(product.id);
                                 }}

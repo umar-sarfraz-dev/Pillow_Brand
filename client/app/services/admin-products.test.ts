@@ -377,4 +377,109 @@ describe("admin product form", () => {
       error: "Stock must be a non-negative whole number.",
     });
   });
+
+  it("accepts https://res.cloudinary.com URLs and rejects unsafe external URLs", () => {
+    const validResult = parseAdminProductForm(
+      createProductForm({
+        images:
+          "https://res.cloudinary.com/btdmi2ev/image/upload/v1798143920/pillow-product-shot.jpg | Soft pillow",
+      }),
+    );
+    expect("error" in validResult).toBe(false);
+    if (!("error" in validResult)) {
+      expect(validResult.product.images).toEqual([
+        {
+          url: "https://res.cloudinary.com/btdmi2ev/image/upload/v1798143920/pillow-product-shot.jpg",
+          altText: "Soft pillow",
+        },
+      ]);
+    }
+
+    const invalidHostResult = parseAdminProductForm(
+      createProductForm({
+        images: "https://example.com/pillow.jpg | External",
+      }),
+    );
+    expect(invalidHostResult).toMatchObject({
+      error:
+        "Each image must use /images/... or a valid https://res.cloudinary.com/... URL.",
+    });
+
+    const httpCloudinaryResult = parseAdminProductForm(
+      createProductForm({
+        images:
+          "http://res.cloudinary.com/btdmi2ev/image/upload/v1/pillow.jpg",
+      }),
+    );
+    expect(httpCloudinaryResult).toMatchObject({
+      error:
+        "Each image must use /images/... or a valid https://res.cloudinary.com/... URL.",
+    });
+  });
+
+  it("uploads product images to Cloudinary when Cloudinary env vars are configured", async () => {
+    const prevName = process.env.CLOUDINARY_CLOUD_NAME;
+    const prevKey = process.env.CLOUDINARY_API_KEY;
+    const prevSecret = process.env.CLOUDINARY_API_SECRET;
+    process.env.CLOUDINARY_CLOUD_NAME = "btdmi2ev";
+    process.env.CLOUDINARY_API_KEY = "test-key";
+    process.env.CLOUDINARY_API_SECRET = "test-secret";
+
+    try {
+      const form = createProductForm({ images: "" });
+      form.append(
+        "imageUpload",
+        new File(["fake-webp-data"], "pillow.webp", { type: "image/webp" }),
+      );
+      form.append("pendingImageAlt", "Cloud pillow");
+
+      let cloudinaryCalled = false;
+      let savedBody: Record<string, unknown> | undefined;
+
+      const response = await submitAdminProductAction(
+        formRequest(form, "pillow_session=secure-session"),
+        async (input, init) => {
+          const url = String(input);
+          if (
+            url === "https://api.cloudinary.com/v1_1/btdmi2ev/image/upload"
+          ) {
+            cloudinaryCalled = true;
+            return new Response(
+              JSON.stringify({
+                secure_url:
+                  "https://res.cloudinary.com/btdmi2ev/image/upload/v1798143920/pillow-test.webp",
+              }),
+              { status: 200 },
+            );
+          }
+          if (url.endsWith("/api/admin/products")) {
+            savedBody = JSON.parse(String(init?.body)) as Record<
+              string,
+              unknown
+            >;
+            return new Response(JSON.stringify({ product: { id: "new-id" } }), {
+              status: 201,
+            });
+          }
+          return new Response("{}", { status: 200 });
+        },
+      );
+
+      expect(cloudinaryCalled).toBe(true);
+      expect(response).toBeInstanceOf(Response);
+      expect(savedBody?.images).toEqual([
+        {
+          url: "https://res.cloudinary.com/btdmi2ev/image/upload/v1798143920/pillow-test.webp",
+          altText: "Cloud pillow",
+        },
+      ]);
+    } finally {
+      if (prevName === undefined) delete process.env.CLOUDINARY_CLOUD_NAME;
+      else process.env.CLOUDINARY_CLOUD_NAME = prevName;
+      if (prevKey === undefined) delete process.env.CLOUDINARY_API_KEY;
+      else process.env.CLOUDINARY_API_KEY = prevKey;
+      if (prevSecret === undefined) delete process.env.CLOUDINARY_API_SECRET;
+      else process.env.CLOUDINARY_API_SECRET = prevSecret;
+    }
+  });
 });

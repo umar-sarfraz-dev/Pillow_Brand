@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { CategorySlug } from "../data/categories";
@@ -193,6 +194,22 @@ function getString(formData: FormData, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+export function isSafeImageUrl(url: string) {
+  if (!url || url.includes("..")) return false;
+  if (url.startsWith("/images/")) return true;
+
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname === "res.cloudinary.com" &&
+      parsed.pathname.length > 1
+    );
+  } catch {
+    return false;
+  }
+}
+
 function parseImageLines(value: string) {
   if (!value) return [];
   const images = [];
@@ -201,7 +218,7 @@ function parseImageLines(value: string) {
     if (!trimmedLine) continue;
     const [urlValue, ...altTextParts] = trimmedLine.split("|");
     const url = urlValue?.trim() ?? "";
-    if (!url.startsWith("/images/") || url.includes("..")) {
+    if (!isSafeImageUrl(url)) {
       return null;
     }
     images.push({
@@ -223,14 +240,80 @@ const ALLOWED_UPLOAD_TYPES = new Map<string, string>([
 ]);
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
+interface CloudinaryConfig {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+function getCloudinaryConfig(): CloudinaryConfig | null {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim() ?? "";
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim() ?? "";
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim() ?? "";
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  return { cloudName, apiKey, apiSecret };
+}
+
+async function uploadFileToCloudinary(
+  file: File,
+  safeSlug: string,
+  index: number,
+  config: CloudinaryConfig,
+  fetchImpl: typeof fetch,
+) {
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const folder = "pillow-store/products";
+  const publicId = `${safeSlug}-${Date.now()}-${index + 1}`;
+  const signaturePayload = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${config.apiSecret}`;
+  const signature = createHash("sha1").update(signaturePayload).digest("hex");
+
+  const payload = new FormData();
+  payload.append("file", file);
+  payload.append("api_key", config.apiKey);
+  payload.append("timestamp", timestamp);
+  payload.append("folder", folder);
+  payload.append("public_id", publicId);
+  payload.append("signature", signature);
+
+  const response = await fetchImpl(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`,
+    {
+      method: "POST",
+      body: payload,
+    },
+  );
+
+  if (!response.ok) {
+    return {
+      error: "Cloudinary image upload failed. Check your Cloudinary credentials.",
+    } as const;
+  }
+
+  const data = (await response.json().catch(() => null)) as
+    | { secure_url?: unknown }
+    | null;
+  const secureUrl =
+    typeof data?.secure_url === "string" ? data.secure_url.trim() : "";
+
+  if (!isSafeImageUrl(secureUrl)) {
+    return {
+      error: "Cloudinary returned an invalid image URL.",
+    } as const;
+  }
+
+  return { url: secureUrl } as const;
+}
+
 async function saveUploadedProductImages(
   formData: FormData,
   slug: string,
   productName: string,
+  fetchImpl: typeof fetch = fetch,
 ) {
   const entries = formData.getAll("imageUpload");
   const pendingAlts = formData.getAll("pendingImageAlt");
   const uploaded: Array<{ url: string; altText: string }> = [];
+  const cloudinaryConfig = getCloudinaryConfig();
 
   for (let index = 0; index < entries.length; index += 1) {
     const entry = entries[index];
@@ -250,17 +333,39 @@ async function saveUploadedProductImages(
     }
 
     const safeSlug = slug.replace(/[^a-z0-9-]/g, "") || "product";
-    const filename = `${safeSlug}-${Date.now()}-${index + 1}${ext}`;
-    const uploadsDir = path.resolve(process.cwd(), "public", "images", "uploads");
-    try {
-      await mkdir(uploadsDir, { recursive: true });
-      const buffer = Buffer.from(await entry.arrayBuffer());
-      await writeFile(path.join(uploadsDir, filename), buffer);
-    } catch {
-      return {
-        error:
-          "Image upload is unavailable on read-only hosting. Select an existing studio asset instead.",
-      } as const;
+    let uploadedUrl: string;
+
+    if (cloudinaryConfig) {
+      const cloudResult = await uploadFileToCloudinary(
+        entry,
+        safeSlug,
+        index,
+        cloudinaryConfig,
+        fetchImpl,
+      );
+      if ("error" in cloudResult) {
+        return { error: cloudResult.error } as const;
+      }
+      uploadedUrl = cloudResult.url;
+    } else {
+      const filename = `${safeSlug}-${Date.now()}-${index + 1}${ext}`;
+      const uploadsDir = path.resolve(
+        process.cwd(),
+        "public",
+        "images",
+        "uploads",
+      );
+      try {
+        await mkdir(uploadsDir, { recursive: true });
+        const buffer = Buffer.from(await entry.arrayBuffer());
+        await writeFile(path.join(uploadsDir, filename), buffer);
+      } catch {
+        return {
+          error:
+            "Image upload is unavailable on read-only hosting. Configure Cloudinary or paste a Cloudinary image URL instead.",
+        } as const;
+      }
+      uploadedUrl = `/images/uploads/${filename}`;
     }
 
     const pendingAltEntry = pendingAlts[index];
@@ -268,7 +373,7 @@ async function saveUploadedProductImages(
       typeof pendingAltEntry === "string" ? pendingAltEntry.trim() : "";
 
     uploaded.push({
-      url: `/images/uploads/${filename}`,
+      url: uploadedUrl,
       altText: customAlt || productName || "Pillow product image",
     });
   }
@@ -394,7 +499,8 @@ export function parseAdminProductForm(formData: FormData) {
   }
   if (!images) {
     return {
-      error: "Each image must use /images/... followed by optional | alt text.",
+      error:
+        "Each image must use /images/... or a valid https://res.cloudinary.com/... URL.",
     } as const;
   }
   if (
@@ -667,6 +773,7 @@ export async function submitAdminProductAction(
     formData,
     uploadSlug,
     uploadName,
+    fetchImpl,
   );
   if ("error" in uploadResult) {
     return { error: uploadResult.error, intent } satisfies AdminFormResult;
