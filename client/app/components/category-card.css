@@ -1,7 +1,7 @@
 .category-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  gap: clamp(1rem, 2.2vw, 1.75rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -17,16 +17,17 @@
 .category-card {
   position: relative;
   display: flex;
-  min-height: 13rem;
-  aspect-ratio: 4 / 3;
+  min-height: 16rem;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(1.25rem, 2.8vw, 2rem);
+  border: 1px solid rgb(198 180 158 / 45%);
   background-color: var(--color-secondary-surface);
   transition:
     transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    box-shadow 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    border-color 400ms ease;
 }
 
 .category-card::before {
@@ -35,22 +36,10 @@
   inset: 0;
   background: linear-gradient(
     to bottom,
-    rgb(43 35 29 / 12%),
-    transparent 34%,
-    rgb(43 35 29 / 62%)
+    rgb(43 35 29 / 18%) 0%,
+    transparent 35%,
+    rgb(43 35 29 / 68%) 100%
   );
-  content: "";
-}
-
-.category-card::after {
-  position: absolute;
-  z-index: 2;
-  top: 20%;
-  right: -2rem;
-  width: 9rem;
-  height: 9rem;
-  border: 1px solid var(--color-accent);
-  border-radius: 50%;
   content: "";
 }
 
@@ -66,70 +55,84 @@
   transition: transform 850ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.category-card__index {
+.category-card__header,
+.category-card__footer {
+  position: relative;
   z-index: 2;
+}
+
+.category-card__index {
+  display: inline-block;
   color: var(--color-raw-cotton-cream);
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  text-shadow: 0 1px 3px rgb(43 35 29 / 50%);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgb(43 35 29 / 45%);
+}
+
+.category-card__footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgb(250 247 242 / 32%);
 }
 
 .category-card__name {
-  z-index: 2;
-  margin: 2rem 0 0;
+  margin: 0;
   color: var(--color-raw-cotton-cream);
-  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
   font-weight: 400;
-  text-shadow: 0 1px 4px rgb(43 35 29 / 60%);
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 4px rgb(43 35 29 / 55%);
+}
+
+.category-card__cta {
+  color: var(--color-raw-cotton-cream);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.88;
+  transition:
+    opacity 250ms ease,
+    transform 250ms ease;
 }
 
 @media (hover: hover) {
   .category-card__link:hover .category-card,
   .category-card__link:focus-visible .category-card {
     transform: translateY(-0.2rem);
-    box-shadow: 0 0.8rem 1.8rem rgb(43 35 29 / 12%);
+    border-color: var(--color-accent);
   }
 
   .category-card__link:hover .category-card__image,
   .category-card__link:focus-visible .category-card__image {
-    transform: scale(1.045);
-  }
-}
-
-@supports (animation-timeline: view()) {
-  .category-grid > li {
-    animation: pillow-scroll-reveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 42%;
+    transform: scale(1.04);
   }
 
-  .category-grid > li:nth-child(2) {
-    animation-range: entry 8% entry 50%;
-  }
-
-  .category-grid > li:nth-child(3) {
-    animation-range: entry 16% entry 58%;
+  .category-card__link:hover .category-card__cta,
+  .category-card__link:focus-visible .category-card__cta {
+    opacity: 1;
+    transform: translateX(0.2rem);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .category-grid > li {
-    animation: none;
-  }
-
   .category-card,
-  .category-card__image {
+  .category-card__image,
+  .category-card__cta {
     transition: none;
   }
 
   .category-card__link:hover .category-card,
-  .category-card__link:focus-visible .category-card {
-    transform: none;
-    box-shadow: none;
-  }
-
+  .category-card__link:focus-visible .category-card,
   .category-card__link:hover .category-card__image,
-  .category-card__link:focus-visible .category-card__image {
+  .category-card__link:focus-visible .category-card__image,
+  .category-card__link:hover .category-card__cta,
+  .category-card__link:focus-visible .category-card__cta {
     transform: none;
   }
 }
@@ -137,6 +140,7 @@
 @media (max-width: 54rem) {
   .category-card {
     min-height: 0;
+    aspect-ratio: 3 / 4;
   }
 }
 
@@ -146,6 +150,7 @@
   }
 
   .category-card {
-    min-height: 10rem;
+    min-height: 12rem;
+    aspect-ratio: 4 / 3;
   }
 }

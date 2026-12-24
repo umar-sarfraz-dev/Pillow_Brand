@@ -1,8 +1,13 @@
 import express, { type ErrorRequestHandler, type Response } from "express";
 import { authRepository } from "./repositories/auth.ts";
+import { productAdminRepository } from "./repositories/product-admin.ts";
 import { productReadRepository } from "./repositories/product-read.ts";
+import { productSampleReadRepository } from "./repositories/product-sample-read.ts";
 import type { AuthRepository } from "./repositories/auth.ts";
+import type { ProductAdminRepository } from "./repositories/product-admin.ts";
+import type { ProductSampleReadRepository } from "./repositories/product-sample-read.ts";
 import { createProductsRouter } from "./routes/products.ts";
+import { createProductSamplesRouter } from "./routes/product-samples.ts";
 import { createAuthRouter } from "./routes/auth.ts";
 import { createAdminRouter } from "./routes/admin.ts";
 import type { ProductReadRepository } from "./repositories/product-read.ts";
@@ -10,7 +15,10 @@ import type { ProductReadRepository } from "./repositories/product-read.ts";
 export interface AppDependencies {
   isDatabaseReady: () => boolean;
   productRepository?: ProductReadRepository;
+  productSampleRepository?: ProductSampleReadRepository;
+  adminProductRepository?: ProductAdminRepository;
   authRepository?: AuthRepository;
+  isDevelopment?: boolean;
 }
 
 function sendApiError(
@@ -56,7 +64,10 @@ const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => 
 export function createApp({
   isDatabaseReady,
   productRepository = productReadRepository,
+  productSampleRepository = productSampleReadRepository,
+  adminProductRepository = productAdminRepository,
   authRepository: authRepositoryOverride = authRepository,
+  isDevelopment = false,
 }: AppDependencies) {
   const app = express();
   app.disable("x-powered-by");
@@ -76,8 +87,17 @@ export function createApp({
   });
 
   app.use("/api/auth", createAuthRouter(authRepositoryOverride));
-  app.use("/api/admin", createAdminRouter(authRepositoryOverride));
+  app.use(
+    "/api/admin",
+    createAdminRouter(authRepositoryOverride, adminProductRepository),
+  );
   app.use("/api/products", createProductsRouter(productRepository));
+  if (isDevelopment) {
+    app.use(
+      "/api/dev/product-samples",
+      createProductSamplesRouter(productSampleRepository),
+    );
+  }
 
   app.use((_request, response) => {
     sendApiError(response, 404, "NOT_FOUND", "Not found.");

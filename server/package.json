@@ -6,7 +6,10 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
+    "bootstrap:admin": "node --env-file-if-exists=.env.example --env-file-if-exists=.env src/cli/bootstrap-admin.ts",
+    "dev": "node --env-file-if-exists=.env.example --env-file-if-exists=.env --watch src/cli/dev.ts",
+    "seed:catalogue-products": "node --env-file-if-exists=.env.example --env-file-if-exists=.env src/cli/seed-catalogue-products.ts",
+    "seed:product-samples": "node --env-file-if-exists=.env.example --env-file-if-exists=.env src/cli/seed-product-samples.ts",
     "start": "node --env-file-if-exists=.env src/server.ts",
     "test": "node --test",
     "typecheck": "tsc --noEmit"

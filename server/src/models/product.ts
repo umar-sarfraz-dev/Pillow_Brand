@@ -3,6 +3,7 @@ import type { CategorySlug } from "../../../client/app/data/categories.ts";
 import type {
   DimensionUnit,
   Product,
+  ProductDetailsStatus,
   ProductMaterial,
   ProductStatus,
   ProductVariant,
@@ -22,6 +23,11 @@ const productStatuses: Record<ProductStatus, true> = {
   draft: true,
   active: true,
   archived: true,
+};
+
+const productDetailsStatuses: Record<ProductDetailsStatus, true> = {
+  "coming-soon": true,
+  complete: true,
 };
 
 const dimensionUnits: Record<DimensionUnit, true> = {
@@ -174,6 +180,19 @@ export const productSchema = new Schema<Product>(
       type: String,
       required: true,
       enum: Object.keys(productStatuses),
+    },
+    detailsStatus: {
+      type: String,
+      enum: Object.keys(productDetailsStatuses),
+      default: "complete",
+    },
+    stockQuantity: {
+      type: Number,
+      min: 0,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: "Stock quantity must be a non-negative whole number.",
+      },
     },
   },
   {

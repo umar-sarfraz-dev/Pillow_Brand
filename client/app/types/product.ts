@@ -1,6 +1,7 @@
 import type { CategorySlug } from "../data/categories";
 
 export type ProductStatus = "draft" | "active" | "archived";
+export type ProductDetailsStatus = "coming-soon" | "complete";
 
 export interface ProductCategoryReference {
   slug: CategorySlug;
@@ -69,4 +70,6 @@ export interface Product {
   careInstructions?: readonly string[];
   seo?: ProductSeoMetadata;
   status: ProductStatus;
+  detailsStatus?: ProductDetailsStatus;
+  stockQuantity?: number;
 }

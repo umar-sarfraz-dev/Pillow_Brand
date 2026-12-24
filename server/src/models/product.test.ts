@@ -40,6 +40,7 @@ test("valid product input passes and normalizes trimmed and case-folded fields",
   assert.equal(product.name, "Sample Pillow");
   assert.equal(product.description, "Test-only description.");
   assert.equal(product.price?.currency, "PKR");
+  assert.equal(product.detailsStatus, "complete");
   assert.equal(product.images?.[0]?.altText, "");
   assert.equal(productSchema.options.timestamps, true);
 
@@ -49,6 +50,40 @@ test("valid product input passes and normalizes trimmed and case-folded fields",
   assert.equal("__v" in serializedProduct, false);
   assert.equal("createdAt" in serializedProduct, false);
   assert.equal("updatedAt" in serializedProduct, false);
+});
+
+test("incomplete catalogue products can omit prices and are marked coming soon", async () => {
+  const product = new ProductModel({
+    slug: "pillow-image-preview",
+    name: "Pillow",
+    category: { slug: "pillows" },
+    images: [{ url: "/images/pillow.webp", altText: "Pillow." }],
+    status: "active",
+    detailsStatus: "coming-soon",
+  });
+
+  test("stock quantity is optional and must be a non-negative integer", async () => {
+    const valid = new ProductModel({
+      ...validProduct,
+      stockQuantity: 0,
+    });
+    await valid.validate();
+    assert.equal(valid.stockQuantity, 0);
+
+    for (const stockQuantity of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      const invalid = new ProductModel({ ...validProduct, stockQuantity });
+      await assert.rejects(invalid.validate(), (error: unknown) => {
+        assert(validationError(error));
+        assert("stockQuantity" in error.errors);
+        return true;
+      });
+    }
+  });
+
+  await product.validate();
+
+  assert.equal(product.price, undefined);
+  assert.equal(product.detailsStatus, "coming-soon");
 });
 
 test("required identity, category, and status fields are validated", async () => {

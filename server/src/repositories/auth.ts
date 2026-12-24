@@ -15,6 +15,7 @@ export interface AuthRepository {
   ): Promise<PublicUser>;
   createSession(userId: string): Promise<string>;
   findUserBySessionToken(token: string): Promise<PublicUser | null>;
+  revokeSessionByToken(token: string): Promise<void>;
 }
 
 const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -92,5 +93,11 @@ export const authRepository: AuthRepository = {
       .exec();
 
     return user ? toPublicUser(user) : null;
+  },
+
+  async revokeSessionByToken(token) {
+    await AuthSessionModel.deleteOne({
+      tokenHash: hashSessionToken(token),
+    }).exec();
   },
 };

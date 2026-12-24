@@ -8,7 +8,11 @@ import { requireAuthentication } from "../middleware/require-authentication.ts";
 import { authRepository } from "../repositories/auth.ts";
 import type { AuthRepository } from "../repositories/auth.ts";
 import { hashPassword, verifyPassword } from "../security/password.ts";
-import { setSessionCookie } from "../security/session-cookie.ts";
+import {
+  clearSessionCookie,
+  readSessionToken,
+  setSessionCookie,
+} from "../security/session-cookie.ts";
 
 const EMAIL_PATTERN =
   /^[^\s@]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
@@ -190,6 +194,16 @@ export function createAuthRouter(repository: AuthRepository = authRepository) {
       response.status(200).json({ user });
     },
   );
+
+  router.post("/logout", async (request, response) => {
+    const token = readSessionToken(request.headers.cookie);
+    if (token) {
+      await repository.revokeSessionByToken(token);
+    }
+
+    clearSessionCookie(response);
+    response.status(200).json({ loggedOut: true });
+  });
 
   return router;
 }

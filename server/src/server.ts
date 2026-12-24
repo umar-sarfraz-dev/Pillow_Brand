@@ -15,6 +15,7 @@ function getPort(value: string | undefined) {
 async function listen(port: number) {
   const app = createApp({
     isDatabaseReady: () => mongoose.connection.readyState === 1,
+    isDevelopment: process.env.NODE_ENV === "development",
   });
   const server = createServer(app);
 

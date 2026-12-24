@@ -13,6 +13,13 @@ export function serializeSessionCookie(
   return `${SESSION_COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SECONDS}${secureAttribute}`;
 }
 
+export function serializeClearedSessionCookie(
+  secure = process.env.NODE_ENV === "production",
+) {
+  const secureAttribute = secure ? "; Secure" : "";
+  return `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureAttribute}`;
+}
+
 export function readSessionToken(cookieHeader: string | undefined) {
   if (!cookieHeader) return null;
 
@@ -28,4 +35,8 @@ export function readSessionToken(cookieHeader: string | undefined) {
 
 export function setSessionCookie(response: Response, token: string) {
   response.append("Set-Cookie", serializeSessionCookie(token));
+}
+
+export function clearSessionCookie(response: Response) {
+  response.append("Set-Cookie", serializeClearedSessionCookie());
 }

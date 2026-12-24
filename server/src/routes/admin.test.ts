@@ -72,6 +72,7 @@ function createRepository(): AuthRepository {
       if (token === SESSION_TOKEN) return users.admin!;
       return null;
     },
+    revokeSessionByToken: async () => {},
   };
 }
 

@@ -55,6 +55,7 @@ function createRepository(
     createCustomer: async () => customer,
     createSession: async () => SESSION_TOKEN,
     findUserBySessionToken: async () => null,
+    revokeSessionByToken: async () => {},
     ...overrides,
   };
 }
@@ -296,5 +297,51 @@ test("invalid JSON receives a safe client error", async () => {
     assert.deepEqual(await response.json(), {
       error: { code: "INVALID_JSON", message: "The request body is not valid JSON." },
     });
+  });
+});
+
+test("logout revokes valid session tokens and clears the cookie idempotently", async () => {
+  const revokedTokens: string[] = [];
+  const repository = createRepository({
+    revokeSessionByToken: async (token) => {
+      revokedTokens.push(token);
+    },
+  });
+
+  await withServer(repository, async (baseUrl) => {
+    const validResponse = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: "POST",
+      headers: { Cookie: `pillow_session=${SESSION_TOKEN}` },
+    });
+    assert.equal(validResponse.status, 200);
+    assert.deepEqual(await validResponse.json(), { loggedOut: true });
+    assert.equal(validResponse.headers.get("cache-control"), "no-store");
+    assert.deepEqual(revokedTokens, [SESSION_TOKEN]);
+
+    const clearedCookie = validResponse.headers.get("set-cookie");
+    assert(clearedCookie);
+    assert.match(clearedCookie, /^pillow_session=;/);
+    assert.match(clearedCookie, /Path=\//);
+    assert.match(clearedCookie, /HttpOnly/);
+    assert.match(clearedCookie, /SameSite=Lax/);
+    assert.match(clearedCookie, /Max-Age=0/);
+
+    const missingCookieResponse = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: "POST",
+    });
+    assert.equal(missingCookieResponse.status, 200);
+    assert.deepEqual(await missingCookieResponse.json(), { loggedOut: true });
+    assert.match(
+      missingCookieResponse.headers.get("set-cookie") ?? "",
+      /Max-Age=0/,
+    );
+
+    const malformedCookieResponse = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: "POST",
+      headers: { Cookie: "pillow_session=not-a-valid-token" },
+    });
+    assert.equal(malformedCookieResponse.status, 200);
+    assert.deepEqual(await malformedCookieResponse.json(), { loggedOut: true });
+    assert.deepEqual(revokedTokens, [SESSION_TOKEN]);
   });
 });

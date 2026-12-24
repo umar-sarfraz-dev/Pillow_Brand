@@ -8,6 +8,7 @@ import type {
   ActiveProductListOptions,
   ProductReadRepository,
 } from "../repositories/product-read.ts";
+import { emptyProductFilterFacets } from "../../../client/app/types/product-filters.ts";
 
 const activeProduct: Product = {
   id: "product-id",
@@ -54,6 +55,7 @@ function createRepository(
 ): ProductReadRepository {
   return {
     listActive: async () => ({ products: [activeProduct], total: 1 }),
+    getFacets: async () => emptyProductFilterFacets,
     findActiveBySlug: async () => activeProduct,
     ...overrides,
   };
@@ -81,7 +83,7 @@ test("product list returns active results and pagination metadata", async () => 
     assert.deepEqual(receivedOptions, {
       skip: 5,
       limit: 5,
-      category: "pillows",
+      categories: ["pillows"],
     });
   });
 });
@@ -103,15 +105,71 @@ test("product list applies default pagination and an empty category filter", asy
       products: [],
       pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
     });
+    assert.deepEqual(receivedOptions, { skip: 0, limit: 20 });
+  });
+});
+
+test("product list passes multi-select and price filters to the repository", async () => {
+  let receivedOptions: ActiveProductListOptions | undefined;
+  const repository = createRepository({
+    listActive: async (options) => {
+      receivedOptions = options;
+      return { products: [], total: 0 };
+    },
+  });
+
+  await withServer(repository, async (baseUrl) => {
+    const response = await fetch(
+      `${baseUrl}/api/products?category=pillows&category=bedsheets&color=Almond&size=Queen&minPrice=1000&currency=PKR`,
+    );
+
+    assert.equal(response.status, 200);
     assert.deepEqual(receivedOptions, {
       skip: 0,
       limit: 20,
-      category: undefined,
+      categories: ["pillows", "bedsheets"],
+      colors: ["Almond"],
+      sizes: ["Queen"],
+      minPriceMinor: 1000,
+      currency: "PKR",
     });
   });
 });
 
-test("invalid pagination, category, and unsupported filters return 400", async () => {
+test("facets return complete-data counts using current filters", async () => {
+  let receivedOptions:
+    | Parameters<ProductReadRepository["getFacets"]>[0]
+    | undefined;
+  const repository = createRepository({
+    getFacets: async (options) => {
+      receivedOptions = options;
+      return {
+        ...emptyProductFilterFacets,
+        categories: [{ value: "pillows", count: 7 }],
+      };
+    },
+  });
+
+  await withServer(repository, async (baseUrl) => {
+    const response = await fetch(
+      `${baseUrl}/api/products/facets?category=pillows&q=linen`,
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      facets: {
+        ...emptyProductFilterFacets,
+        categories: [{ value: "pillows", count: 7 }],
+      },
+    });
+    assert.deepEqual(receivedOptions, {
+      categories: ["pillows"],
+      q: "linen",
+    });
+  });
+});
+
+test("invalid pagination, category, price, and unsupported filters return 400", async () => {
   let repositoryCalls = 0;
   const repository = createRepository({
     listActive: async () => {
@@ -127,6 +185,11 @@ test("invalid pagination, category, and unsupported filters return 400", async (
     "limit=1&limit=2",
     "category=unknown",
     "color=cream",
+    "size=Tiny",
+    "minPrice=20",
+    "minPrice=2000&maxPrice=1000&currency=PKR",
+    "minPrice=-1&currency=PKR",
+    "currency=US",
   ];
 
   await withServer(repository, async (baseUrl) => {

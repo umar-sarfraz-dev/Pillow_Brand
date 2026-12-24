@@ -4,4 +4,7 @@ export default [
   index("routes/home.tsx"),
   route("shop", "routes/shop.tsx"),
   route("shop/:categorySlug", "routes/category.tsx"),
+  route("products/:slug", "routes/product.tsx"),
+  route("admin", "routes/admin-index.tsx"),
+  route("admin/products", "routes/admin-products.tsx"),
 ] satisfies RouteConfig;

@@ -9,10 +9,7 @@ export interface CategoryCardProps {
 
 export function CategoryCard({ category, index }: CategoryCardProps) {
   return (
-    <Link
-      to={`/shop/${category.slug}`}
-      className="category-card__link"
-    >
+    <Link to={`/shop/${category.slug}`} className="category-card__link">
       <article className="category-card">
         <img
           className="category-card__image"
@@ -23,10 +20,17 @@ export function CategoryCard({ category, index }: CategoryCardProps) {
           loading="lazy"
           decoding="async"
         />
-        <span className="category-card__index" aria-hidden="true">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        <h3 className="category-card__name">{category.name}</h3>
+        <div className="category-card__header">
+          <span className="category-card__index" aria-hidden="true">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+        </div>
+        <div className="category-card__footer">
+          <h3 className="category-card__name">{category.name}</h3>
+          <span className="category-card__cta" aria-hidden="true">
+            Explore
+          </span>
+        </div>
       </article>
     </Link>
   );

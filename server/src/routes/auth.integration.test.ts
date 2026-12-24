@@ -314,6 +314,46 @@ integrationTest(
         { headers: { Cookie: `pillow_session=${expiredToken}` } },
       );
       assert.equal(expiredAdminAccessResponse.status, 401);
+
+      // Logout revokes only the matching session, preserves other sessions for the same user,
+      // and handles already-revoked / expired sessions idempotently.
+      const secondCustomerToken = await authRepository.createSession(user.id);
+
+      const logoutResponse = await fetch(`${baseUrl}/api/auth/logout`, {
+        method: "POST",
+        headers: { Cookie: `pillow_session=${sessionToken}` },
+      });
+      assert.equal(logoutResponse.status, 200);
+      assert.deepEqual(await logoutResponse.json(), { loggedOut: true });
+      const logoutCookie = logoutResponse.headers.get("set-cookie");
+      assert(logoutCookie);
+      assert.match(logoutCookie, /Max-Age=0/);
+      assert.match(logoutCookie, /HttpOnly/);
+      assert.match(logoutCookie, /SameSite=Lax/);
+
+      const revokedMeResponse = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { Cookie: `pillow_session=${sessionToken}` },
+      });
+      assert.equal(revokedMeResponse.status, 401);
+
+      const secondSessionMeResponse = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { Cookie: `pillow_session=${secondCustomerToken}` },
+      });
+      assert.equal(secondSessionMeResponse.status, 200);
+
+      const alreadyRevokedLogout = await fetch(`${baseUrl}/api/auth/logout`, {
+        method: "POST",
+        headers: { Cookie: `pillow_session=${sessionToken}` },
+      });
+      assert.equal(alreadyRevokedLogout.status, 200);
+      assert.deepEqual(await alreadyRevokedLogout.json(), { loggedOut: true });
+
+      const expiredLogout = await fetch(`${baseUrl}/api/auth/logout`, {
+        method: "POST",
+        headers: { Cookie: `pillow_session=${expiredToken}` },
+      });
+      assert.equal(expiredLogout.status, 200);
+      assert.deepEqual(await expiredLogout.json(), { loggedOut: true });
     } finally {
       try {
         if (server?.listening) await closeServer(server);
