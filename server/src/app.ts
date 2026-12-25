@@ -1,11 +1,15 @@
 import express, { type ErrorRequestHandler, type Response } from "express";
 import { authRepository } from "./repositories/auth.ts";
+import { categoryAdminRepository } from "./repositories/category-admin.ts";
 import { orderRepository } from "./repositories/order.ts";
+import { orderAdminRepository } from "./repositories/order-admin.ts";
 import { productAdminRepository } from "./repositories/product-admin.ts";
 import { productReadRepository } from "./repositories/product-read.ts";
 import { productSampleReadRepository } from "./repositories/product-sample-read.ts";
 import type { AuthRepository } from "./repositories/auth.ts";
+import type { CategoryAdminRepository } from "./repositories/category-admin.ts";
 import type { OrderRepository } from "./repositories/order.ts";
+import type { OrderAdminRepository } from "./repositories/order-admin.ts";
 import type { ProductAdminRepository } from "./repositories/product-admin.ts";
 import type { ProductSampleReadRepository } from "./repositories/product-sample-read.ts";
 import { createProductsRouter } from "./routes/products.ts";
@@ -20,6 +24,8 @@ export interface AppDependencies {
   productRepository?: ProductReadRepository;
   productSampleRepository?: ProductSampleReadRepository;
   adminProductRepository?: ProductAdminRepository;
+  adminOrderRepository?: OrderAdminRepository;
+  adminCategoryRepository?: CategoryAdminRepository;
   authRepository?: AuthRepository;
   orderRepository?: OrderRepository;
   isDevelopment?: boolean;
@@ -70,6 +76,8 @@ export function createApp({
   productRepository = productReadRepository,
   productSampleRepository = productSampleReadRepository,
   adminProductRepository = productAdminRepository,
+  adminOrderRepository = orderAdminRepository,
+  adminCategoryRepository = categoryAdminRepository,
   authRepository: authRepositoryOverride = authRepository,
   orderRepository: orderRepositoryOverride = orderRepository,
   isDevelopment = false,
@@ -94,7 +102,12 @@ export function createApp({
   app.use("/api/auth", createAuthRouter(authRepositoryOverride));
   app.use(
     "/api/admin",
-    createAdminRouter(authRepositoryOverride, adminProductRepository),
+    createAdminRouter(
+      authRepositoryOverride,
+      adminProductRepository,
+      adminOrderRepository,
+      adminCategoryRepository,
+    ),
   );
   app.use("/api/products", createProductsRouter(productRepository));
   app.use("/api/orders", createOrdersRouter(orderRepositoryOverride));

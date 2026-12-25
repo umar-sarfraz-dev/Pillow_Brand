@@ -1022,6 +1022,12 @@ export default function AdminProductsPage({
             <span>Products &amp; Inventory</span>
             <span className="admin-sidebar__badge">{data.pagination.total}</span>
           </a>
+          <Link to="/admin/orders" className="admin-sidebar__link">
+            <span>Orders</span>
+          </Link>
+          <Link to="/admin/categories" className="admin-sidebar__link">
+            <span>Categories</span>
+          </Link>
           <Link to="/shop" className="admin-sidebar__link">
             <StorefrontIcon />
             <span>Storefront</span>
