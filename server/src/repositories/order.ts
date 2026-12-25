@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { OrderModel } from "../models/order.ts";
 import { ProductModel } from "../models/product.ts";
+import { couponRepository } from "./coupon.ts";
 
 export interface CreateOrderItemInput {
   slug: string;
@@ -18,6 +19,7 @@ export interface CreateOrderInput {
     notes?: string;
   };
   items: CreateOrderItemInput[];
+  couponCode?: string;
 }
 
 export interface PublicOrderSummary {
@@ -44,6 +46,8 @@ export interface PublicOrderSummary {
     lineTotalMinor: number;
   }>;
   subtotalMinor: number;
+  discountMinor?: number;
+  couponCode?: string | null;
   shippingMinor: number;
   totalMinor: number;
   currency: string;
@@ -59,6 +63,7 @@ export type CreateOrderResult =
 export interface OrderRepository {
   createOrder(input: CreateOrderInput): Promise<CreateOrderResult>;
   findByOrderNumber(orderNumber: string): Promise<PublicOrderSummary | null>;
+  findByCustomerEmail(email: string): Promise<PublicOrderSummary[]>;
 }
 
 function generateOrderNumber() {
@@ -94,6 +99,8 @@ function toPublicOrderSummary(doc: {
     lineTotalMinor: number;
   }>;
   subtotalMinor: number;
+  discountMinor?: number;
+  couponCode?: string | null;
   shippingMinor: number;
   totalMinor: number;
   currency: string;
@@ -125,6 +132,10 @@ function toPublicOrderSummary(doc: {
       lineTotalMinor: item.lineTotalMinor,
     })),
     subtotalMinor: doc.subtotalMinor,
+    ...(typeof doc.discountMinor === "number" && doc.discountMinor > 0
+      ? { discountMinor: doc.discountMinor }
+      : {}),
+    ...(doc.couponCode ? { couponCode: doc.couponCode } : {}),
     shippingMinor: doc.shippingMinor,
     totalMinor: doc.totalMinor,
     currency: doc.currency,
@@ -268,14 +279,35 @@ export const orderRepository: OrderRepository = {
       }
     }
 
+    let discountMinor = 0;
+    let appliedCouponCode: string | undefined;
+    if (input.couponCode) {
+      const couponResult = await couponRepository.validateForSubtotal(
+        input.couponCode,
+        subtotalMinor,
+      );
+      if (!couponResult.ok) {
+        return {
+          ok: false,
+          status: 400,
+          code: "INVALID_COUPON",
+          message: couponResult.message,
+        };
+      }
+      discountMinor = couponResult.discountMinor;
+      appliedCouponCode = couponResult.code;
+    }
+
     const shippingMinor = 0;
-    const totalMinor = subtotalMinor + shippingMinor;
+    const totalMinor = Math.max(0, subtotalMinor - discountMinor + shippingMinor);
 
     const created = await OrderModel.create({
       orderNumber: generateOrderNumber(),
       customer: input.customer,
       items: orderItems,
       subtotalMinor,
+      discountMinor,
+      ...(appliedCouponCode ? { couponCode: appliedCouponCode } : {}),
       shippingMinor,
       totalMinor,
       currency,
@@ -283,6 +315,10 @@ export const orderRepository: OrderRepository = {
       paymentStatus: "pending",
       fulfilmentStatus: "pending",
     });
+
+    if (appliedCouponCode) {
+      await couponRepository.incrementUsage(appliedCouponCode);
+    }
 
     return {
       ok: true,
@@ -295,5 +331,15 @@ export const orderRepository: OrderRepository = {
       orderNumber: orderNumber.trim().toUpperCase(),
     }).exec();
     return doc ? toPublicOrderSummary(doc) : null;
+  },
+
+  async findByCustomerEmail(email) {
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) return [];
+    const docs = await OrderModel.find({ "customer.email": normalized })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .exec();
+    return docs.map(toPublicOrderSummary);
   },
 };

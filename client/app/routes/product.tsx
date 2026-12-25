@@ -206,8 +206,36 @@ export default function ProductDetailPage({
     setCartNotice(false);
   }
 
+  const offerMoney = effectiveSalePrice ?? effectivePrice;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    ...(product.description ? { description: product.description } : {}),
+    ...(galleryImages.length > 0
+      ? { image: galleryImages.map((img) => img.url) }
+      : {}),
+    ...(offerMoney && !detailsComingSoon
+      ? {
+          offers: {
+            "@type": "Offer",
+            priceCurrency: offerMoney.currency,
+            price: (offerMoney.amountMinor / 100).toFixed(2),
+            availability:
+              product.stockQuantity === 0
+                ? "https://schema.org/OutOfStock"
+                : "https://schema.org/InStock",
+          },
+        }
+      : {}),
+  };
+
   return (
     <main className="catalogue-page product-detail-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <div className="catalogue-container">
         <nav className="product-detail__breadcrumb" aria-label="Breadcrumb">
           <Link to="/shop" className="product-detail__crumb-link">

@@ -186,15 +186,14 @@ export function Header() {
               <SearchIcon />
             </Link>
 
-            <button
-              type="button"
+            <Link
+              to="/account"
               className="storefront-header__icon-button"
-              aria-label="Account (coming soon)"
-              title="Account coming soon"
-              disabled
+              aria-label="My Account"
+              title="My Account"
             >
               <AccountIcon />
-            </button>
+            </Link>
 
             <Link
               to="/cart"

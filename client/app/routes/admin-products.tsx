@@ -1028,6 +1028,9 @@ export default function AdminProductsPage({
           <Link to="/admin/categories" className="admin-sidebar__link">
             <span>Categories</span>
           </Link>
+          <Link to="/admin/coupons" className="admin-sidebar__link">
+            <span>Discounts &amp; Coupons</span>
+          </Link>
           <Link to="/shop" className="admin-sidebar__link">
             <StorefrontIcon />
             <span>Storefront</span>

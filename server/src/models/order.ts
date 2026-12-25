@@ -80,6 +80,8 @@ const orderSchema = new Schema(
       },
     },
     subtotalMinor: { type: Number, required: true, min: 0 },
+    discountMinor: { type: Number, required: true, min: 0, default: 0 },
+    couponCode: { type: String, trim: true, uppercase: true, default: undefined },
     shippingMinor: { type: Number, required: true, min: 0, default: 0 },
     totalMinor: { type: Number, required: true, min: 0 },
     currency: {

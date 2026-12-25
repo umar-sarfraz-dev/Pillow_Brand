@@ -1,4 +1,6 @@
 import { Router, type Response } from "express";
+import { requireAuthentication } from "../middleware/require-authentication.ts";
+import { authRepository, type AuthRepository } from "../repositories/auth.ts";
 import type {
   CreateOrderInput,
   CreateOrderItemInput,
@@ -94,6 +96,8 @@ export function validateCreateOrderBody(
     });
   }
 
+  const couponCode = getTrimmedString(record.couponCode, 32).toUpperCase();
+
   return {
     ok: true,
     input: {
@@ -106,12 +110,30 @@ export function validateCreateOrderBody(
         ...(notes ? { notes } : {}),
       },
       items,
+      ...(couponCode ? { couponCode } : {}),
     },
   };
 }
 
-export function createOrdersRouter(repository: OrderRepository) {
+export function createOrdersRouter(
+  repository: OrderRepository,
+  authRepo: AuthRepository = authRepository,
+) {
   const router = Router();
+
+  router.get(
+    "/mine",
+    requireAuthentication(authRepo),
+    async (request, response, next) => {
+      try {
+        const email = request.authenticatedUser?.email ?? "";
+        const orders = await repository.findByCustomerEmail(email);
+        response.status(200).json({ orders });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   router.post("/", async (request, response, next) => {
     try {

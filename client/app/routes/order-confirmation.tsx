@@ -118,6 +118,18 @@ export default function OrderConfirmationPage({
                   Note: {order.customer.notes}
                 </p>
               )}
+              {order.discountMinor && order.discountMinor > 0 ? (
+                <div className="pillow-summary-row">
+                  <span>Discount ({order.couponCode ?? "Promo"})</span>
+                  <span>
+                    &minus;
+                    {formatMoney({
+                      amountMinor: order.discountMinor,
+                      currency: order.currency,
+                    })}
+                  </span>
+                </div>
+              ) : null}
               <div className="pillow-summary-row pillow-summary-row--total">
                 <span>Total (COD)</span>
                 <span>

@@ -1,0 +1,96 @@
+.pillow-info-page {
+  background: var(--pillow-cream, #faf7f2);
+  color: var(--pillow-espresso, #2b231d);
+  min-height: 65vh;
+  padding: 3rem 1.25rem 4.5rem;
+}
+
+.pillow-info-shell {
+  margin: 0 auto;
+  max-width: 840px;
+}
+
+.pillow-info-header {
+  border-bottom: 1px solid var(--pillow-almond, #c6b49e);
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+}
+
+.pillow-info-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  margin: 0 0 0.5rem;
+  opacity: 0.75;
+  text-transform: uppercase;
+}
+
+.pillow-info-header h1 {
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem;
+}
+
+.pillow-info-lead {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.pillow-info-sections {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.pillow-info-card {
+  background: #fff;
+  border: 1px solid var(--pillow-almond, #c6b49e);
+  border-radius: 16px;
+  padding: 1.5rem;
+}
+
+.pillow-info-card h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0 0 0.65rem;
+}
+
+.pillow-info-card p,
+.pillow-info-card li {
+  font-size: 0.96rem;
+  line-height: 1.7;
+  opacity: 0.9;
+}
+
+.pillow-info-card ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.pillow-faq-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.pillow-faq-item {
+  background: #fff;
+  border: 1px solid var(--pillow-almond, #c6b49e);
+  border-radius: 14px;
+  padding: 1.25rem 1.4rem;
+}
+
+.pillow-faq-item summary {
+  cursor: pointer;
+  font-size: 1.02rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.pillow-faq-item p {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  margin: 0.75rem 0 0;
+  opacity: 0.88;
+}

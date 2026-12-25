@@ -21,6 +21,7 @@ export async function action({ request }: Route.ActionArgs) {
   const address = String(formData.get("address") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
+  const couponCode = String(formData.get("couponCode") ?? "").trim().toUpperCase();
   const rawCart = String(formData.get("cartItems") ?? "[]");
 
   let items: Array<{ slug: string; variantId?: string; quantity: number }> = [];
@@ -61,6 +62,7 @@ export async function action({ request }: Route.ActionArgs) {
       ...(notes ? { notes } : {}),
     },
     items,
+    ...(couponCode ? { couponCode } : {}),
   });
 
   if (!result.ok) {
@@ -171,6 +173,13 @@ export default function CheckoutPage() {
                   maxLength={500}
                   rows={2}
                   placeholder="Landmark or preferred delivery timing"
+                />
+
+                <Input
+                  name="couponCode"
+                  label="Promo / Coupon Code (optional)"
+                  maxLength={32}
+                  placeholder="e.g. WELCOME10"
                 />
 
                 <div className="pillow-cod-box">

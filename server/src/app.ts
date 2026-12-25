@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler, type Response } from "express";
 import { authRepository } from "./repositories/auth.ts";
 import { categoryAdminRepository } from "./repositories/category-admin.ts";
+import { couponRepository } from "./repositories/coupon.ts";
 import { orderRepository } from "./repositories/order.ts";
 import { orderAdminRepository } from "./repositories/order-admin.ts";
 import { productAdminRepository } from "./repositories/product-admin.ts";
@@ -8,6 +9,7 @@ import { productReadRepository } from "./repositories/product-read.ts";
 import { productSampleReadRepository } from "./repositories/product-sample-read.ts";
 import type { AuthRepository } from "./repositories/auth.ts";
 import type { CategoryAdminRepository } from "./repositories/category-admin.ts";
+import type { CouponRepository } from "./repositories/coupon.ts";
 import type { OrderRepository } from "./repositories/order.ts";
 import type { OrderAdminRepository } from "./repositories/order-admin.ts";
 import type { ProductAdminRepository } from "./repositories/product-admin.ts";
@@ -17,6 +19,8 @@ import { createProductSamplesRouter } from "./routes/product-samples.ts";
 import { createAuthRouter } from "./routes/auth.ts";
 import { createAdminRouter } from "./routes/admin.ts";
 import { createOrdersRouter } from "./routes/orders.ts";
+import { createPublicCouponsRouter } from "./routes/coupons.ts";
+import { createRateLimiter } from "./middleware/rate-limit.ts";
 import type { ProductReadRepository } from "./repositories/product-read.ts";
 
 export interface AppDependencies {
@@ -26,6 +30,7 @@ export interface AppDependencies {
   adminProductRepository?: ProductAdminRepository;
   adminOrderRepository?: OrderAdminRepository;
   adminCategoryRepository?: CategoryAdminRepository;
+  couponRepository?: CouponRepository;
   authRepository?: AuthRepository;
   orderRepository?: OrderRepository;
   isDevelopment?: boolean;
@@ -78,13 +83,36 @@ export function createApp({
   adminProductRepository = productAdminRepository,
   adminOrderRepository = orderAdminRepository,
   adminCategoryRepository = categoryAdminRepository,
+  couponRepository: couponRepositoryOverride = couponRepository,
   authRepository: authRepositoryOverride = authRepository,
   orderRepository: orderRepositoryOverride = orderRepository,
   isDevelopment = false,
 }: AppDependencies) {
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
+  app.use((_request, response, next) => {
+    response.set("X-Content-Type-Options", "nosniff");
+    response.set("X-Frame-Options", "DENY");
+    response.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    response.set(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()",
+    );
+    next();
+  });
   app.use(express.json({ limit: "16kb" }));
+
+  const authRateLimit = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 30,
+    message: "Too many authentication attempts. Please wait a minute.",
+  });
+  const checkoutRateLimit = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 25,
+    message: "Too many checkout requests. Please wait a minute.",
+  });
 
   app.get("/api/health/live", (_request, response) => {
     response.status(200).json({ status: "ok" });
@@ -99,7 +127,7 @@ export function createApp({
     response.status(200).json({ status: "ready" });
   });
 
-  app.use("/api/auth", createAuthRouter(authRepositoryOverride));
+  app.use("/api/auth", authRateLimit, createAuthRouter(authRepositoryOverride));
   app.use(
     "/api/admin",
     createAdminRouter(
@@ -107,10 +135,20 @@ export function createApp({
       adminProductRepository,
       adminOrderRepository,
       adminCategoryRepository,
+      couponRepositoryOverride,
     ),
   );
   app.use("/api/products", createProductsRouter(productRepository));
-  app.use("/api/orders", createOrdersRouter(orderRepositoryOverride));
+  app.use(
+    "/api/orders",
+    checkoutRateLimit,
+    createOrdersRouter(orderRepositoryOverride, authRepositoryOverride),
+  );
+  app.use(
+    "/api/coupons",
+    checkoutRateLimit,
+    createPublicCouponsRouter(couponRepositoryOverride),
+  );
   if (isDevelopment) {
     app.use(
       "/api/dev/product-samples",

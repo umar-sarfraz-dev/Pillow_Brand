@@ -24,6 +24,8 @@ export interface OrderSummary {
     lineTotalMinor: number;
   }>;
   subtotalMinor: number;
+  discountMinor?: number;
+  couponCode?: string;
   shippingMinor: number;
   totalMinor: number;
   currency: string;
@@ -46,6 +48,43 @@ export interface CreateOrderPayload {
     variantId?: string;
     quantity: number;
   }>;
+  couponCode?: string;
+}
+
+export async function validateCouponOnApi(
+  code: string,
+  subtotalMinor: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<
+  | { ok: true; code: string; discountMinor: number }
+  | { ok: false; error: string }
+> {
+  try {
+    const response = await fetchImpl(`${getApiBaseUrl()}/api/coupons/validate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, subtotalMinor }),
+    });
+    const data = (await response.json().catch(() => null)) as {
+      coupon?: { code: string; discountMinor: number };
+      error?: { message?: string };
+    } | null;
+
+    if (!response.ok || !data?.coupon) {
+      return {
+        ok: false,
+        error: data?.error?.message ?? "Invalid promo code.",
+      };
+    }
+
+    return {
+      ok: true,
+      code: data.coupon.code,
+      discountMinor: data.coupon.discountMinor,
+    };
+  } catch {
+    return { ok: false, error: "Could not validate promo code right now." };
+  }
 }
 
 export type CreateOrderApiResult =

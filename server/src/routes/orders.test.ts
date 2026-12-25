@@ -63,6 +63,9 @@ test("POST /api/orders validates customer fields and cart items", async () => {
     async findByOrderNumber() {
       return null;
     },
+    async findByCustomerEmail() {
+      return [];
+    },
   };
 
   await withServer(repo, async (baseUrl) => {
@@ -108,6 +111,9 @@ test("POST /api/orders creates a COD order and GET /api/orders/:orderNumber retu
     },
     async findByOrderNumber(orderNumber) {
       return orderNumber === SAMPLE_ORDER.orderNumber ? SAMPLE_ORDER : null;
+    },
+    async findByCustomerEmail() {
+      return [SAMPLE_ORDER];
     },
   };
 

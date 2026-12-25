@@ -113,6 +113,9 @@ export default function AdminCategoriesPage({
               {loaderData.categories.length}
             </span>
           </Link>
+          <Link to="/admin/coupons" className="admin-sidebar__link">
+            <span>Discounts &amp; Coupons</span>
+          </Link>
           <Link to="/shop" className="admin-sidebar__link">
             <span>Storefront</span>
           </Link>

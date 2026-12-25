@@ -3,8 +3,9 @@ import { Link } from "./ui";
 const navigationLinks = [
   { label: "Home", to: "/" },
   { label: "Shop", to: "/shop" },
-  { label: "About", to: "/#about" },
-  { label: "Newsletter", to: "/#newsletter" },
+  { label: "About", to: "/about" },
+  { label: "FAQs", to: "/faqs" },
+  { label: "Contact", to: "/contact" },
 ];
 
 const categoryLinks = [
@@ -13,7 +14,11 @@ const categoryLinks = [
   { label: "Pillow Covers", to: "/shop/pillow-covers" },
 ];
 
-const policyItems = ["Privacy Policy", "Terms of Service", "Care Guide"];
+const policyLinks = [
+  { label: "Shipping Policy", to: "/shipping-policy" },
+  { label: "Returns & Refunds", to: "/returns-policy" },
+  { label: "FAQs", to: "/faqs" },
+];
 
 export function Footer() {
   return (
@@ -60,9 +65,11 @@ export function Footer() {
             Customer care and studio contact details will be published here.
           </p>
           <ul className="storefront-footer__policy-list" aria-label="Policies">
-            {policyItems.map((policy) => (
-              <li key={policy} className="storefront-footer__policy-item">
-                {policy}
+            {policyLinks.map(({ label, to }) => (
+              <li key={to} className="storefront-footer__policy-item">
+                <Link to={to} className="storefront-footer__link">
+                  {label}
+                </Link>
               </li>
             ))}
           </ul>
