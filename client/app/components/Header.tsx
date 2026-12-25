@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "./ui";
+import { useCart } from "../utils/cart";
 
 const primaryNavigationLinks = [
   { label: "Shop", to: "/shop" },
@@ -98,6 +99,7 @@ function MenuIcon({ open }: { open: boolean }) {
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { itemCount } = useCart();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -194,18 +196,19 @@ export function Header() {
               <AccountIcon />
             </button>
 
-            <button
-              type="button"
+            <Link
+              to="/cart"
               className="storefront-header__icon-button storefront-header__cart-btn"
-              aria-label="Cart: 1 item (coming soon)"
-              title="Cart coming soon"
-              disabled
+              aria-label={`Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`}
+              title="View cart"
             >
               <CartIcon />
-              <span className="storefront-header__cart-badge" aria-hidden="true">
-                1
-              </span>
-            </button>
+              {itemCount > 0 && (
+                <span className="storefront-header__cart-badge" aria-hidden="true">
+                  {itemCount}
+                </span>
+              )}
+            </Link>
 
             <Link
               to="/shop/pillows"

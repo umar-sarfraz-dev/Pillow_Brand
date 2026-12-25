@@ -1,0 +1,219 @@
+import type { Route } from "./+types/checkout";
+import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Button, Input, Link, Textarea } from "../components/ui";
+import { createOrderOnApi } from "../services/orders.server";
+import { useCart } from "../utils/cart";
+import { formatMoney } from "../utils/format-money";
+import "./checkout.css";
+
+export function meta(_args: Route.MetaArgs) {
+  return [
+    { title: "Checkout | Pillow" },
+    { name: "description", content: "Complete your Pillow Cash on Delivery order." },
+  ];
+}
+
+export async function action({ request }: Route.ActionArgs) {
+  const formData = await request.formData();
+  const fullName = String(formData.get("fullName") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const address = String(formData.get("address") ?? "").trim();
+  const city = String(formData.get("city") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+  const rawCart = String(formData.get("cartItems") ?? "[]");
+
+  let items: Array<{ slug: string; variantId?: string; quantity: number }> = [];
+  try {
+    const parsed = JSON.parse(rawCart);
+    if (Array.isArray(parsed)) {
+      items = parsed
+        .filter(
+          (entry): entry is { slug: string; variantId?: string; quantity: number } =>
+            typeof entry === "object" &&
+            entry !== null &&
+            typeof entry.slug === "string" &&
+            typeof entry.quantity === "number",
+        )
+        .map((entry) => ({
+          slug: entry.slug,
+          ...(typeof entry.variantId === "string" && entry.variantId
+            ? { variantId: entry.variantId }
+            : {}),
+          quantity: entry.quantity,
+        }));
+    }
+  } catch {
+    items = [];
+  }
+
+  if (items.length === 0) {
+    return { error: "Your cart is empty. Add an item before checking out." };
+  }
+
+  const result = await createOrderOnApi({
+    customer: {
+      fullName,
+      phone,
+      ...(email ? { email } : {}),
+      address,
+      city,
+      ...(notes ? { notes } : {}),
+    },
+    items,
+  });
+
+  if (!result.ok) {
+    return { error: result.error };
+  }
+
+  return redirect(`/orders/${encodeURIComponent(result.order.orderNumber)}?placed=1`);
+}
+
+export default function CheckoutPage() {
+  const { items, itemCount, subtotalMinor, currency } = useCart();
+  const actionData = useActionData<typeof action>();
+  const navigation = useNavigation();
+  const isSubmitting = navigation.state === "submitting";
+
+  const serializedCart = JSON.stringify(
+    items.map((item) => ({
+      slug: item.slug,
+      ...(item.variantId ? { variantId: item.variantId } : {}),
+      quantity: item.quantity,
+    })),
+  );
+
+  return (
+    <main className="pillow-checkout-page">
+      <div className="pillow-checkout-shell">
+        <header className="pillow-checkout-header">
+          <p className="pillow-checkout-eyebrow">Checkout</p>
+          <h1>Delivery &amp; Payment</h1>
+        </header>
+
+        {items.length === 0 ? (
+          <section className="pillow-empty-card" aria-label="Empty cart">
+            <h2>Your cart is empty</h2>
+            <p>Add products to your cart before proceeding to checkout.</p>
+            <Link to="/shop" className="pillow-btn pillow-btn--primary">
+              Browse Catalogue
+            </Link>
+          </section>
+        ) : (
+          <div className="pillow-checkout-grid">
+            <section
+              className="pillow-checkout-form-card"
+              aria-labelledby="checkout-form-heading"
+            >
+              <h2 id="checkout-form-heading">Customer &amp; Delivery Details</h2>
+
+              {actionData?.error && (
+                <p className="pillow-checkout-alert" role="alert">
+                  {actionData.error}
+                </p>
+              )}
+
+              <Form method="post" className="pillow-checkout-form">
+                <input type="hidden" name="cartItems" value={serializedCart} />
+
+                <div className="pillow-checkout-form__row">
+                  <Input
+                    name="fullName"
+                    label="Full Name"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    placeholder="e.g. Ayesha Khan"
+                  />
+                  <Input
+                    name="phone"
+                    label="Phone Number"
+                    type="tel"
+                    required
+                    minLength={7}
+                    maxLength={30}
+                    placeholder="e.g. 0300-1234567"
+                  />
+                </div>
+
+                <div className="pillow-checkout-form__row">
+                  <Input
+                    name="email"
+                    label="Email (optional)"
+                    type="email"
+                    maxLength={254}
+                    placeholder="you@example.com"
+                  />
+                  <Input
+                    name="city"
+                    label="City"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    placeholder="e.g. Lahore, Karachi, Islamabad"
+                  />
+                </div>
+
+                <Textarea
+                  name="address"
+                  label="Complete Delivery Address"
+                  required
+                  minLength={5}
+                  maxLength={300}
+                  rows={3}
+                  placeholder="House / Apartment no., street, sector or block"
+                />
+
+                <Textarea
+                  name="notes"
+                  label="Delivery Notes (optional)"
+                  maxLength={500}
+                  rows={2}
+                  placeholder="Landmark or preferred delivery timing"
+                />
+
+                <div className="pillow-cod-box">
+                  <strong>Payment Method: Cash on Delivery (COD)</strong>
+                  <p>
+                    Pay in cash when your order arrives at your doorstep across
+                    Pakistan.
+                  </p>
+                </div>
+
+                <Button type="submit" variant="primary" disabled={isSubmitting}>
+                  {isSubmitting ? "Placing Order..." : "Place Order (Cash on Delivery)"}
+                </Button>
+              </Form>
+            </section>
+
+            <aside className="pillow-summary-card" aria-label="Order summary">
+              <h2>Order Summary ({itemCount})</h2>
+              {items.map((item) => (
+                <div key={item.key} className="pillow-summary-row">
+                  <span>
+                    {item.name} &times; {item.quantity}
+                  </span>
+                  <span>
+                    {formatMoney({
+                      amountMinor: item.unitPriceMinor * item.quantity,
+                      currency: item.currency,
+                    })}
+                  </span>
+                </div>
+              ))}
+              <div className="pillow-summary-row">
+                <span>Shipping</span>
+                <span>Calculated / Confirmed</span>
+              </div>
+              <div className="pillow-summary-row pillow-summary-row--total">
+                <span>Total</span>
+                <span>{formatMoney({ amountMinor: subtotalMinor, currency })}</span>
+              </div>
+            </aside>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

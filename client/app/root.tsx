@@ -9,6 +9,7 @@ import {
 
 import type { Route } from "./+types/root";
 import { StorefrontLayout } from "./components";
+import { CartProvider } from "./utils/cart";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -31,9 +32,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <StorefrontLayout>
-      <Outlet />
-    </StorefrontLayout>
+    <CartProvider>
+      <StorefrontLayout>
+        <Outlet />
+      </StorefrontLayout>
+    </CartProvider>
   );
 }
 

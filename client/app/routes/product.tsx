@@ -5,6 +5,7 @@ import { getCategoryBySlug } from "../data/categories";
 import { fetchProductBySlug } from "../services/product-api.server";
 import type { Product } from "../types/product";
 import { formatMoney } from "../utils/format-money";
+import { useCart } from "../utils/cart";
 import "./catalogue.css";
 
 export interface ProductDetailLoaderData {
@@ -145,6 +146,7 @@ export default function ProductDetailPage({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [cartNotice, setCartNotice] = useState(false);
+  const { addItem } = useCart();
 
   if (apiError || !product) {
     return (
@@ -412,7 +414,24 @@ export default function ProductDetailPage({
                   <button
                     type="button"
                     className="product-detail__add-btn"
-                    onClick={() => setCartNotice(true)}
+                    onClick={() => {
+                      const activeMoney = effectiveSalePrice ?? effectivePrice;
+                      if (!activeMoney) return;
+                      const variantLabel = selectedVariant?.options
+                        ?.map((opt) => `${opt.name}: ${opt.value}`)
+                        .join(" · ");
+                      addItem({
+                        slug: product.slug,
+                        name: product.name,
+                        ...(selectedVariant ? { variantId: selectedVariant.id } : {}),
+                        ...(variantLabel ? { variantLabel } : {}),
+                        ...(primaryImage?.url ? { imageUrl: primaryImage.url } : {}),
+                        unitPriceMinor: activeMoney.amountMinor,
+                        currency: activeMoney.currency,
+                        quantity,
+                      });
+                      setCartNotice(true);
+                    }}
                   >
                     Add to Cart
                   </button>
@@ -424,7 +443,10 @@ export default function ProductDetailPage({
                     role="status"
                     aria-live="polite"
                   >
-                    {`Added ${quantity} × ${product.name} to bag preview. Cart checkout is coming soon.`}
+                    {`Added ${quantity} × ${product.name} to your cart. `}
+                    <Link to="/cart" className="product-detail__crumb-link">
+                      View Cart &amp; Checkout
+                    </Link>
                   </p>
                 )}
               </>
