@@ -1,8 +1,7 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
 import mongoose from "mongoose";
-import { createApp } from "../src/app.ts";
+import { createApp } from "../dist/server/src/app.js";
 
-let connectionPromise: Promise<typeof mongoose> | null = null;
+let connectionPromise = null;
 
 async function ensureDatabaseConnected() {
   if (mongoose.connection.readyState === 1) return;
@@ -13,7 +12,7 @@ async function ensureDatabaseConnected() {
   }
 
   if (!connectionPromise) {
-    connectionPromise = mongoose.connect(mongoUri).catch((error: unknown) => {
+    connectionPromise = mongoose.connect(mongoUri).catch((error) => {
       connectionPromise = null;
       throw error;
     });
@@ -26,10 +25,7 @@ const app = createApp({
   isDatabaseReady: () => mongoose.connection.readyState === 1,
 });
 
-export default async function handler(
-  request: IncomingMessage,
-  response: ServerResponse,
-) {
+export default async function handler(request, response) {
   await ensureDatabaseConnected();
   return app(request, response);
 }
