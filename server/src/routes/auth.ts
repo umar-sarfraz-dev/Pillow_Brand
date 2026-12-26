@@ -46,7 +46,7 @@ function parseRegistration(body: unknown): RegistrationInput | null {
     name.length > 120 ||
     !email ||
     typeof password !== "string" ||
-    password.length < 12 ||
+    password.length < 8 ||
     password.length > 128
   ) {
     return null;
@@ -63,7 +63,7 @@ function parseCredentials(body: unknown): UserCredentials | null {
   if (
     !email ||
     typeof password !== "string" ||
-    password.length < 12 ||
+    password.length < 8 ||
     password.length > 128
   ) {
     return null;

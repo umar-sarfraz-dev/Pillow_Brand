@@ -65,7 +65,7 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
                   label="Password"
                   type="password"
                   autoComplete="current-password"
-                  minLength={12}
+                  minLength={8}
                   maxLength={128}
                   required
                 />
@@ -103,10 +103,10 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
                 />
                 <Input
                   name="password"
-                  label="Password (min 12 characters)"
+                  label="Password (min 8 characters)"
                   type="password"
                   autoComplete="new-password"
-                  minLength={12}
+                  minLength={8}
                   maxLength={128}
                   required
                 />
@@ -141,12 +141,19 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
             <h1>Welcome, {user.name}</h1>
             <p className="pillow-cart-item__meta">{user.email}</p>
           </div>
-          <Form method="post">
-            <input type="hidden" name="intent" value="logout" />
-            <Button type="submit" variant="outline">
-              Sign Out
-            </Button>
-          </Form>
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}>
+            {user.role === "admin" && (
+              <Link to="/admin/products" className="pillow-btn pillow-btn--primary">
+                Open Admin Panel
+              </Link>
+            )}
+            <Form method="post">
+              <input type="hidden" name="intent" value="logout" />
+              <Button type="submit" variant="outline">
+                Sign Out
+              </Button>
+            </Form>
+          </div>
         </header>
 
         <section className="pillow-checkout-form-card">

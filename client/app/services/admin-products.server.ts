@@ -600,7 +600,7 @@ export async function submitAdminProductAction(
   if (intent === "login") {
     const email = getString(formData, "email");
     const password = formData.get("password");
-    if (!email || typeof password !== "string" || password.length < 12) {
+    if (!email || typeof password !== "string" || password.length < 8) {
       return {
         error: "Enter your admin email and password.",
         intent,

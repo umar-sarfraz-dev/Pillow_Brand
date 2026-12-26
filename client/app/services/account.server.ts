@@ -98,6 +98,7 @@ export async function submitAccountAction(
         body: JSON.stringify({ email, password }),
       });
       const data = (await response.json().catch(() => null)) as {
+        user?: { role?: string };
         error?: { message?: string };
       } | null;
 
@@ -110,7 +111,9 @@ export async function submitAccountAction(
 
       const headers = new Headers();
       forwardSetCookies(response, headers);
-      return redirect("/account", { headers });
+      const targetPath =
+        data?.user?.role === "admin" ? "/admin/products" : "/account";
+      return redirect(targetPath, { headers });
     } catch {
       return { intent, error: "Unable to sign in right now." };
     }
@@ -138,7 +141,7 @@ export async function submitAccountAction(
           intent,
           error:
             data?.error?.message ??
-            "Could not create account. Check your details and password (min 12 characters).",
+            "Could not create account. Check your details and password (min 8 characters).",
         };
       }
 

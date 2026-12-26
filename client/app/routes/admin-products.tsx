@@ -916,7 +916,7 @@ export default function AdminProductsPage({
               type="password"
               label="Password"
               autoComplete="current-password"
-              minLength={12}
+              minLength={8}
               maxLength={128}
               required
             />

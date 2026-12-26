@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useNavigate } from "react-router";
 import { Link } from "./ui";
 import { useCart } from "../utils/cart";
 
@@ -99,8 +100,25 @@ function MenuIcon({ open }: { open: boolean }) {
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
   const { itemCount } = useCart();
+  const navigate = useNavigate();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = searchValue.trim();
+    setSearchOpen(false);
+    navigate(trimmed ? `/shop?q=${encodeURIComponent(trimmed)}` : "/shop");
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -177,14 +195,17 @@ export function Header() {
           </nav>
 
           <div className="storefront-header__actions">
-            <Link
-              to="/shop"
-              className="storefront-header__icon-link"
-              aria-label="Search catalog"
+            <button
+              type="button"
+              className="storefront-header__icon-button"
+              aria-label={searchOpen ? "Close search" : "Search catalog"}
+              aria-expanded={searchOpen}
+              aria-controls="header-search-bar"
               title="Search catalog"
+              onClick={() => setSearchOpen((open) => !open)}
             >
               <SearchIcon />
-            </Link>
+            </button>
 
             <Link
               to="/account"
@@ -231,6 +252,31 @@ export function Header() {
             </button>
           </div>
         </div>
+
+        {searchOpen && (
+          <form
+            id="header-search-bar"
+            role="search"
+            className="storefront-header__search-bar"
+            onSubmit={handleSearchSubmit}
+          >
+            <label htmlFor="header-search-input" className="sr-only">
+              Search pillows, covers, and bedsheets
+            </label>
+            <input
+              ref={searchInputRef}
+              id="header-search-input"
+              type="search"
+              className="storefront-header__search-input"
+              placeholder="Search pillows, pillow covers, bedsheets..."
+              value={searchValue}
+              onChange={(event) => setSearchValue(event.currentTarget.value)}
+            />
+            <button type="submit" className="storefront-header__pill-cta">
+              Search
+            </button>
+          </form>
+        )}
       </header>
     </div>
   );
