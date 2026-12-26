@@ -21,6 +21,10 @@ import { createAdminRouter } from "./routes/admin.ts";
 import { createOrdersRouter } from "./routes/orders.ts";
 import { createPublicCouponsRouter } from "./routes/coupons.ts";
 import { createRateLimiter } from "./middleware/rate-limit.ts";
+import {
+  createStrictCorsMiddleware,
+  sanitizeMongoInput,
+} from "./middleware/security.ts";
 import type { ProductReadRepository } from "./repositories/product-read.ts";
 
 export interface AppDependencies {
@@ -99,9 +103,21 @@ export function createApp({
       "Permissions-Policy",
       "camera=(), microphone=(), geolocation=()",
     );
+    response.set(
+      "Content-Security-Policy",
+      "default-src 'none'; frame-ancestors 'none'",
+    );
+    if (process.env.NODE_ENV === "production") {
+      response.set(
+        "Strict-Transport-Security",
+        "max-age=63072000; includeSubDomains; preload",
+      );
+    }
     next();
   });
+  app.use(createStrictCorsMiddleware());
   app.use(express.json({ limit: "16kb" }));
+  app.use(sanitizeMongoInput);
 
   const authRateLimit = createRateLimiter({
     windowMs: 60_000,
@@ -112,6 +128,16 @@ export function createApp({
     windowMs: 60_000,
     maxRequests: 25,
     message: "Too many checkout requests. Please wait a minute.",
+  });
+  const publicApiRateLimit = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 120,
+    message: "Too many requests. Please slow down.",
+  });
+  const adminRateLimit = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 60,
+    message: "Too many admin requests. Please wait a moment.",
   });
 
   app.get("/api/health/live", (_request, response) => {
@@ -130,6 +156,7 @@ export function createApp({
   app.use("/api/auth", authRateLimit, createAuthRouter(authRepositoryOverride));
   app.use(
     "/api/admin",
+    adminRateLimit,
     createAdminRouter(
       authRepositoryOverride,
       adminProductRepository,
@@ -138,7 +165,7 @@ export function createApp({
       couponRepositoryOverride,
     ),
   );
-  app.use("/api/products", createProductsRouter(productRepository));
+  app.use("/api/products", publicApiRateLimit, createProductsRouter(productRepository));
   app.use(
     "/api/orders",
     checkoutRateLimit,

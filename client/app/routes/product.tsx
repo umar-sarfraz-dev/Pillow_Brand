@@ -234,7 +234,9 @@ export default function ProductDetailPage({
     <main className="catalogue-page product-detail-page">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
       <div className="catalogue-container">
         <nav className="product-detail__breadcrumb" aria-label="Breadcrumb">
