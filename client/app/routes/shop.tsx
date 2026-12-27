@@ -34,6 +34,7 @@ import {
   serializeProductFilters,
 } from "../utils/product-filters";
 import { normalizeSearchText } from "../utils/search-query";
+import { buildSeoMeta } from "../utils/seo";
 import "./catalogue.css";
 
 export interface ShopLoaderData {
@@ -88,14 +89,12 @@ export async function loader({ request }: Route.LoaderArgs): Promise<ShopLoaderD
 }
 
 export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: "Shop | Pillow" },
-    {
-      name: "description",
-      content:
-        "Browse Pillow's Bedsheets, Pillows, and Pillow Covers categories.",
-    },
-  ];
+  return buildSeoMeta({
+    title: "Shop | Pillow",
+    description:
+      "Browse Pillow's Bedsheets, Pillows, and Pillow Covers categories.",
+    path: "/shop",
+  });
 }
 
 function buildPageHref(searchParams: URLSearchParams, targetPage: number): string {

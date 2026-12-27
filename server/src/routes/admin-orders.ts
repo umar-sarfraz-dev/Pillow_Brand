@@ -1,4 +1,5 @@
 import { Router, type Response } from "express";
+import { recordAdminAudit } from "../models/audit-log.ts";
 import {
   ALLOWED_FULFILMENT_STATUSES,
   ALLOWED_PAYMENT_STATUSES,
@@ -143,6 +144,17 @@ export function createAdminOrdersRouter(repository: OrderAdminRepository) {
         );
         return;
       }
+
+      await recordAdminAudit({
+        actor: request.authenticatedUser,
+        action: "order.status.update",
+        targetType: "order",
+        targetId: updated.orderNumber,
+        details: {
+          fulfilmentStatus: updated.fulfilmentStatus,
+          paymentStatus: updated.paymentStatus,
+        },
+      });
 
       response.status(200).json({ order: updated });
     } catch (error) {

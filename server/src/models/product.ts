@@ -212,5 +212,7 @@ export const productSchema = new Schema<Product>(
 );
 
 productSchema.index({ slug: 1 }, { unique: true });
+productSchema.index({ status: 1, "category.slug": 1, updatedAt: -1 });
+productSchema.index({ status: 1, detailsStatus: 1, "price.amountMinor": 1 });
 
 export const ProductModel = mongoose.model<Product>("Product", productSchema);

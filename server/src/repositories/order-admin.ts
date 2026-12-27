@@ -1,4 +1,5 @@
 import { OrderModel } from "../models/order.ts";
+import { ProductModel } from "../models/product.ts";
 import type { PublicOrderSummary } from "./order.ts";
 
 export const ALLOWED_FULFILMENT_STATUSES = [
@@ -137,25 +138,49 @@ export const orderAdminRepository: OrderAdminRepository = {
     }
 
     const skip = (page - 1) * limit;
-    const [docs, total, summaryDocs] = await Promise.all([
+    const [docs, total, aggSummary] = await Promise.all([
       OrderModel.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .exec(),
       OrderModel.countDocuments(filter).exec(),
-      OrderModel.find({}, { fulfilmentStatus: 1, totalMinor: 1, currency: 1 }).exec(),
+      OrderModel.aggregate<{
+        totalOrders: number;
+        pendingCount: number;
+        completedCount: number;
+        totalValueMinor: number;
+        currency: string | null;
+      }>([
+        {
+          $group: {
+            _id: null,
+            totalOrders: { $sum: 1 },
+            pendingCount: {
+              $sum: { $cond: [{ $eq: ["$fulfilmentStatus", "pending"] }, 1, 0] },
+            },
+            completedCount: {
+              $sum: { $cond: [{ $eq: ["$fulfilmentStatus", "delivered"] }, 1, 0] },
+            },
+            totalValueMinor: {
+              $sum: {
+                $cond: [
+                  { $ne: ["$fulfilmentStatus", "cancelled"] },
+                  "$totalMinor",
+                  0,
+                ],
+              },
+            },
+            currency: { $first: "$currency" },
+          },
+        },
+      ]).exec(),
     ]);
 
-    const pendingCount = summaryDocs.filter(
-      (o) => o.fulfilmentStatus === "pending",
-    ).length;
-    const completedCount = summaryDocs.filter(
-      (o) => o.fulfilmentStatus === "delivered",
-    ).length;
-    const totalValueMinor = summaryDocs
-      .filter((o) => o.fulfilmentStatus !== "cancelled")
-      .reduce((sum, o) => sum + (o.totalMinor ?? 0), 0);
+    const summaryRow = aggSummary[0];
+    const pendingCount = summaryRow?.pendingCount ?? 0;
+    const completedCount = summaryRow?.completedCount ?? 0;
+    const totalValueMinor = summaryRow?.totalValueMinor ?? 0;
 
     return {
       orders: docs.map(toOrderSummary),
@@ -166,16 +191,25 @@ export const orderAdminRepository: OrderAdminRepository = {
         totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
       summary: {
-        totalOrders: summaryDocs.length,
+        totalOrders: summaryRow?.totalOrders ?? 0,
         pendingCount,
         completedCount,
         totalValueMinor,
-        currency: summaryDocs[0]?.currency ?? "PKR",
+        currency: summaryRow?.currency ?? "PKR",
       },
     };
   },
 
   async updateStatus(orderNumber, updates) {
+    const normalizedOrderNumber = orderNumber.trim().toUpperCase();
+    const existing = await OrderModel.findOne({
+      orderNumber: normalizedOrderNumber,
+    }).exec();
+    if (!existing) return null;
+
+    const wasCancelled = existing.fulfilmentStatus === "cancelled";
+    const willCancel = updates.fulfilmentStatus === "cancelled";
+
     const setFields: Record<string, string> = {};
     if (updates.fulfilmentStatus) {
       setFields.fulfilmentStatus = updates.fulfilmentStatus;
@@ -185,10 +219,19 @@ export const orderAdminRepository: OrderAdminRepository = {
     }
 
     const updated = await OrderModel.findOneAndUpdate(
-      { orderNumber: orderNumber.trim().toUpperCase() },
+      { orderNumber: normalizedOrderNumber },
       { $set: setFields },
       { new: true },
     ).exec();
+
+    if (updated && !wasCancelled && willCancel) {
+      for (const item of existing.items) {
+        await ProductModel.updateOne(
+          { slug: item.slug, stockQuantity: { $gte: 0 } },
+          { $inc: { stockQuantity: item.quantity } },
+        ).exec();
+      }
+    }
 
     return updated ? toOrderSummary(updated) : null;
   },

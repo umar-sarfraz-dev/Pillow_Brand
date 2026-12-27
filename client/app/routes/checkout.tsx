@@ -1,7 +1,8 @@
+import { useState } from "react";
 import type { Route } from "./+types/checkout";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Form, redirect, useActionData, useFetcher, useNavigation } from "react-router";
 import { Button, Input, Link, Textarea } from "../components/ui";
-import { createOrderOnApi } from "../services/orders.server";
+import { createOrderOnApi, validateCouponOnApi } from "../services/orders.server";
 import { useCart } from "../utils/cart";
 import { formatMoney } from "../utils/format-money";
 import "./checkout.css";
@@ -15,6 +16,18 @@ export function meta(_args: Route.MetaArgs) {
 
 export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
+  const intent = String(formData.get("intent") ?? "placeOrder");
+
+  if (intent === "applyCoupon") {
+    const code = String(formData.get("couponCode") ?? "").trim().toUpperCase();
+    const subtotalMinor = Number(formData.get("subtotalMinor") ?? "0");
+    if (!code) {
+      return { couponResult: { ok: false as const, error: "Enter a promo code." } };
+    }
+    const check = await validateCouponOnApi(code, subtotalMinor);
+    return { couponResult: check };
+  }
+
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
@@ -75,8 +88,26 @@ export async function action({ request }: Route.ActionArgs) {
 export default function CheckoutPage() {
   const { items, itemCount, subtotalMinor, currency } = useCart();
   const actionData = useActionData<typeof action>();
+  const couponFetcher = useFetcher<typeof action>();
+  const [couponInput, setCouponInput] = useState("");
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
+
+  const appliedCoupon =
+    couponFetcher.data &&
+    "couponResult" in couponFetcher.data &&
+    couponFetcher.data.couponResult?.ok
+      ? couponFetcher.data.couponResult
+      : null;
+  const couponError =
+    couponFetcher.data &&
+    "couponResult" in couponFetcher.data &&
+    couponFetcher.data.couponResult &&
+    !couponFetcher.data.couponResult.ok
+      ? couponFetcher.data.couponResult.error
+      : null;
+  const discountMinor = appliedCoupon?.discountMinor ?? 0;
+  const finalTotalMinor = Math.max(0, subtotalMinor - discountMinor);
 
   const serializedCart = JSON.stringify(
     items.map((item) => ({
@@ -110,7 +141,7 @@ export default function CheckoutPage() {
             >
               <h2 id="checkout-form-heading">Customer &amp; Delivery Details</h2>
 
-              {actionData?.error && (
+              {actionData && "error" in actionData && actionData.error && (
                 <p className="pillow-checkout-alert" role="alert">
                   {actionData.error}
                 </p>
@@ -175,12 +206,58 @@ export default function CheckoutPage() {
                   placeholder="Landmark or preferred delivery timing"
                 />
 
-                <Input
-                  name="couponCode"
-                  label="Promo / Coupon Code (optional)"
-                  maxLength={32}
-                  placeholder="e.g. WELCOME10"
-                />
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.6rem",
+                    alignItems: "flex-end",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div style={{ flex: "1 1 220px" }}>
+                    <Input
+                      name="couponCode"
+                      label="Promo / Coupon Code (optional)"
+                      maxLength={32}
+                      placeholder="e.g. WELCOME10"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.currentTarget.value)}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={couponFetcher.state === "submitting" || !couponInput.trim()}
+                    onClick={() => {
+                      const fd = new FormData();
+                      fd.set("intent", "applyCoupon");
+                      fd.set("couponCode", couponInput.trim().toUpperCase());
+                      fd.set("subtotalMinor", String(subtotalMinor));
+                      couponFetcher.submit(fd, { method: "post" });
+                    }}
+                  >
+                    {couponFetcher.state === "submitting" ? "Checking..." : "Apply"}
+                  </Button>
+                </div>
+
+                {couponError && (
+                  <p className="pillow-checkout-alert" role="alert">
+                    {couponError}
+                  </p>
+                )}
+                {appliedCoupon && (
+                  <p
+                    className="pillow-cod-box"
+                    role="status"
+                    style={{ margin: 0 }}
+                  >
+                    Promo <strong>{appliedCoupon.code}</strong> applied: &minus;
+                    {formatMoney({
+                      amountMinor: appliedCoupon.discountMinor,
+                      currency,
+                    })}
+                  </p>
+                )}
 
                 <div className="pillow-cod-box">
                   <strong>Payment Method: Cash on Delivery (COD)</strong>
@@ -215,9 +292,17 @@ export default function CheckoutPage() {
                 <span>Shipping</span>
                 <span>Calculated / Confirmed</span>
               </div>
+              {discountMinor > 0 && appliedCoupon && (
+                <div className="pillow-summary-row">
+                  <span>Discount ({appliedCoupon.code})</span>
+                  <span>
+                    &minus;{formatMoney({ amountMinor: discountMinor, currency })}
+                  </span>
+                </div>
+              )}
               <div className="pillow-summary-row pillow-summary-row--total">
                 <span>Total</span>
-                <span>{formatMoney({ amountMinor: subtotalMinor, currency })}</span>
+                <span>{formatMoney({ amountMinor: finalTotalMinor, currency })}</span>
               </div>
             </aside>
           </div>

@@ -1,11 +1,14 @@
 import { useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useNavigate } from "react-router";
 import type { Route } from "./+types/home";
 import { HeroPillowStage } from "../components/HeroPillowStage";
 import { Button, Link } from "../components/ui";
 import { categories } from "../data/categories";
 import { fetchProducts } from "../services/product-api.server";
 import type { Product } from "../types/product";
+import { useCart } from "../utils/cart";
 import { formatMoney } from "../utils/format-money";
+import { buildSeoMeta } from "../utils/seo";
 import { useScrollReveal } from "../utils/use-scroll-reveal";
 import "./home.css";
 
@@ -27,14 +30,12 @@ export async function loader(): Promise<HomeLoaderData> {
 }
 
 export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: "Pillow | Home & Living" },
-    {
-      name: "description",
-      content:
-        "Explore Pillow, a premium home-textile and living store for bedsheets, pillows, and pillow covers.",
-    },
-  ];
+  return buildSeoMeta({
+    title: "Pillow | Premium Home & Living",
+    description:
+      "Explore Pillow, a premium home-textile and living store in Pakistan for bedsheets, pillows, and pillow covers.",
+    path: "/",
+  });
 }
 
 function revealDelay(ms: number): CSSProperties {
@@ -85,7 +86,7 @@ const whyPillowFeatures = [
   },
   {
     id: "airflow",
-    pillLabel: "30-Night Trial",
+    pillLabel: "Breathable",
     title: "Thermoregulating Airflow",
     description: "Breathable, zero heat retention",
     dotClass: "why-pillow__hotspot--airflow",
@@ -98,34 +99,6 @@ const whyPillowFeatures = [
     dotClass: "why-pillow__hotspot--core",
   },
 ] as const;
-
-const bundleProducts = [
-  {
-    id: "standard-pillow",
-    name: "Standard Sleep Pillow",
-    price: 45,
-    image: "/images/optimized/pillow-product-shot.webp",
-    imageAlt: "Standard Sleep Pillow in natural cotton-linen.",
-  },
-  {
-    id: "linen-cover",
-    name: "Linen Pillow Cover (Cashmere)",
-    price: 24,
-    image: "/images/optimized/pillow-cover-product-shot.webp",
-    imageAlt: "Linen Pillow Cover in warm cashmere.",
-  },
-  {
-    id: "linen-sheet",
-    name: "Relaxed Linen Flat Sheet",
-    price: 55,
-    image: "/images/optimized/bedsheet-product-shot.webp",
-    imageAlt: "Relaxed Linen Flat Sheet folded neatly.",
-  },
-] as const;
-
-function formatUsd(amount: number): string {
-  return `$${amount.toFixed(2)}`;
-}
 
 const customerStories = [
   {
@@ -212,18 +185,22 @@ export default function Home({
   loaderData?: HomeLoaderData;
 }) {
   const featuredProducts = loaderData?.featuredProducts ?? [];
+  const purchasableFeatured = featuredProducts.filter(
+    (product) =>
+      product.detailsStatus === "complete" &&
+      Boolean(product.salePrice ?? product.price),
+  );
+  const navigate = useNavigate();
+  const { addItem } = useCart();
   const mainRef = useRef<HTMLElement>(null);
   const essentialsTrackRef = useRef<HTMLUListElement>(null);
   const [activeEssentialIndex, setActiveEssentialIndex] = useState(0);
   const [activeWhyId, setActiveWhyId] = useState<
     (typeof whyPillowFeatures)[number]["id"]
   >("loft");
-  const [selectedBundleIds, setSelectedBundleIds] = useState<string[]>([
-    "standard-pillow",
-    "linen-cover",
-    "linen-sheet",
-  ]);
-  const [bundleCheckoutNotice, setBundleCheckoutNotice] = useState(false);
+  const [selectedBundleIds, setSelectedBundleIds] = useState<string[]>(() =>
+    purchasableFeatured.slice(0, 3).map((item) => item.slug),
+  );
   const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
   const [quickAddedSlug, setQuickAddedSlug] = useState<string | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -251,28 +228,62 @@ export default function Home({
   }
 
   function handleQuickAdd(slug: string) {
+    const match = purchasableFeatured.find(
+      (product) => product.category.slug === slug,
+    );
+    const activeMoney = match ? (match.salePrice ?? match.price) : undefined;
+    if (!match || !activeMoney) {
+      navigate(`/shop/${slug}`);
+      return;
+    }
+    addItem({
+      slug: match.slug,
+      name: match.name,
+      ...(match.images?.[0]?.url ? { imageUrl: match.images[0].url } : {}),
+      unitPriceMinor: activeMoney.amountMinor,
+      currency: activeMoney.currency,
+      quantity: 1,
+    });
     setQuickAddedSlug(slug);
     window.setTimeout(() => {
       setQuickAddedSlug((current) => (current === slug ? null : current));
     }, 1600);
   }
 
-  function toggleBundleItem(id: string) {
-    setBundleCheckoutNotice(false);
+  function toggleBundleItem(slug: string) {
     setSelectedBundleIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug],
     );
   }
 
-  const selectedBundleItems = bundleProducts.filter((item) =>
-    selectedBundleIds.includes(item.id),
+  const bundlePool = purchasableFeatured.slice(0, 3);
+  const selectedBundleItems = bundlePool.filter((item) =>
+    selectedBundleIds.includes(item.slug),
   );
-  const bundleOriginalTotal = selectedBundleItems.reduce(
-    (sum, item) => sum + item.price,
+  const bundleOriginalTotalMinor = selectedBundleItems.reduce(
+    (sum, item) => sum + ((item.salePrice ?? item.price)?.amountMinor ?? 0),
     0,
   );
-  const bundleDiscountedTotal = bundleOriginalTotal * 0.7;
-  const bundleSavings = bundleOriginalTotal - bundleDiscountedTotal;
+  const bundleCurrency =
+    selectedBundleItems[0]?.salePrice?.currency ??
+    selectedBundleItems[0]?.price?.currency ??
+    "PKR";
+
+  function handleBundleCheckout() {
+    for (const item of selectedBundleItems) {
+      const money = item.salePrice ?? item.price;
+      if (!money) continue;
+      addItem({
+        slug: item.slug,
+        name: item.name,
+        ...(item.images?.[0]?.url ? { imageUrl: item.images[0].url } : {}),
+        unitPriceMinor: money.amountMinor,
+        currency: money.currency,
+        quantity: 1,
+      });
+    }
+    navigate("/cart");
+  }
   const activeStory =
     customerStories.find((story) => story.id === activeStoryId) ?? null;
 
@@ -478,7 +489,7 @@ export default function Home({
             <p className="home-eyebrow">WHY PILLOW</p>
             <h2 id="why-pillow-title">Real premium sleep, made smarter.</h2>
             <p className="home-why__subtext">
-              Why 50,000+ people switched to the cloud-soft Pillow.
+              Crafted for calm, restorative sleep across Pakistan.
             </p>
 
             <div className="home-why__icons" role="tablist" aria-label="Pillow benefits">
@@ -629,10 +640,10 @@ export default function Home({
         <div className="home-container">
           <div className="home-combo__header" data-reveal="up">
             <div>
-              <p className="home-eyebrow">SLEEP BUNDLE</p>
-              <h2 id="combo-title">Perfect Combo &bull; Enjoy 30% Off!</h2>
+              <p className="home-eyebrow">CURATED SET</p>
+              <h2 id="combo-title">Build Your Sleep Bundle</h2>
               <p className="home-combo__perks">
-                Free Shipping &bull; 30-Night Trial &bull; Easy Returns
+                Cash on Delivery &bull; Verified PKR Pricing &bull; Direct to Cart
               </p>
             </div>
           </div>
@@ -642,12 +653,16 @@ export default function Home({
               className="home-combo__selector"
               aria-label="Select bundle items"
             >
-              {bundleProducts.map((item, index) => {
-                const isSelected = selectedBundleIds.includes(item.id);
+              {bundlePool.map((item, index) => {
+                const isSelected = selectedBundleIds.includes(item.slug);
+                const itemMoney = item.salePrice ?? item.price;
+                const priceText = itemMoney
+                  ? formatMoney(itemMoney)
+                  : "Details coming soon";
 
                 return (
                   <li
-                    key={item.id}
+                    key={item.slug}
                     data-reveal="up"
                     style={revealDelay(index * 90)}
                   >
@@ -659,8 +674,8 @@ export default function Home({
                         type="checkbox"
                         className="combo-card__checkbox"
                         checked={isSelected}
-                        onChange={() => toggleBundleItem(item.id)}
-                        aria-label={`Include ${item.name} (${formatUsd(item.price)}) in bundle`}
+                        onChange={() => toggleBundleItem(item.slug)}
+                        aria-label={`Include ${item.name} (${priceText}) in bundle`}
                       />
                       <span className="combo-card__check-ui" aria-hidden="true">
                         {isSelected ? "✓" : ""}
@@ -668,8 +683,11 @@ export default function Home({
 
                       <div className="combo-card__media">
                         <img
-                          src={item.image}
-                          alt={item.imageAlt}
+                          src={
+                            item.images?.[0]?.url ??
+                            "/images/optimized/pillow-product-shot.webp"
+                          }
+                          alt={item.images?.[0]?.altText ?? item.name}
                           width={1024}
                           height={1024}
                           loading="lazy"
@@ -680,9 +698,7 @@ export default function Home({
 
                       <div className="combo-card__body">
                         <h3 className="combo-card__name">{item.name}</h3>
-                        <p className="combo-card__price">
-                          {formatUsd(item.price)}
-                        </p>
+                        <p className="combo-card__price">{priceText}</p>
                       </div>
                     </label>
                   </li>
@@ -696,7 +712,7 @@ export default function Home({
               data-reveal="up"
               style={revealDelay(160)}
             >
-              <p className="combo-summary__badge">30% OFF YOUR FIRST COMBO</p>
+              <p className="combo-summary__badge">CASH ON DELIVERY</p>
               <h3 className="combo-summary__title">Your Sleep Bundle</h3>
               <p className="combo-summary__count">
                 {selectedBundleItems.length === 0
@@ -706,12 +722,17 @@ export default function Home({
 
               <ul className="combo-summary__list">
                 {selectedBundleItems.length > 0 ? (
-                  selectedBundleItems.map((item) => (
-                    <li key={item.id} className="combo-summary__list-item">
-                      <span>{item.name}</span>
-                      <span>{formatUsd(item.price)}</span>
-                    </li>
-                  ))
+                  selectedBundleItems.map((item) => {
+                    const itemMoney = item.salePrice ?? item.price;
+                    return (
+                      <li key={item.slug} className="combo-summary__list-item">
+                        <span>{item.name}</span>
+                        <span>
+                          {itemMoney ? formatMoney(itemMoney) : "Coming soon"}
+                        </span>
+                      </li>
+                    );
+                  })
                 ) : (
                   <li className="combo-summary__empty">
                     Select one or more essentials on the left to build your
@@ -721,19 +742,14 @@ export default function Home({
               </ul>
 
               <div className="combo-summary__totals">
-                <div className="combo-summary__row">
-                  <span>Original Total</span>
-                  <span className="combo-summary__original">
-                    {formatUsd(bundleOriginalTotal)}
-                  </span>
-                </div>
-                <div className="combo-summary__row combo-summary__row--savings">
-                  <span>Combo Savings (30%)</span>
-                  <span>-{formatUsd(bundleSavings)}</span>
-                </div>
                 <div className="combo-summary__row combo-summary__row--final">
                   <span>Bundle Total</span>
-                  <span>{formatUsd(bundleDiscountedTotal)}</span>
+                  <span>
+                    {formatMoney({
+                      amountMinor: bundleOriginalTotalMinor,
+                      currency: bundleCurrency,
+                    })}
+                  </span>
                 </div>
               </div>
 
@@ -741,22 +757,10 @@ export default function Home({
                 type="button"
                 className="combo-summary__cta"
                 disabled={selectedBundleItems.length === 0}
-                onClick={() => setBundleCheckoutNotice(true)}
+                onClick={handleBundleCheckout}
               >
-                Proceed to Checkout
+                Add Bundle to Cart &amp; Checkout
               </button>
-
-              {bundleCheckoutNotice && selectedBundleItems.length > 0 && (
-                <p
-                  className="combo-summary__notice"
-                  role="status"
-                  aria-live="polite"
-                >
-                  Bundle preview ready ({selectedBundleItems.length} items,{" "}
-                  {formatUsd(bundleDiscountedTotal)}). Checkout integration is
-                  coming soon.
-                </p>
-              )}
             </aside>
           </div>
         </div>

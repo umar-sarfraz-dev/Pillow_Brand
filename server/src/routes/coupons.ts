@@ -1,4 +1,5 @@
 import { Router, type Response } from "express";
+import { recordAdminAudit } from "../models/audit-log.ts";
 import type { CouponRepository, CreateCouponInput } from "../repositories/coupon.ts";
 
 const COUPON_CODE_PATTERN = /^[A-Z0-9_-]{3,32}$/;
@@ -146,6 +147,13 @@ export function createAdminCouponsRouter(repository: CouponRepository) {
         return;
       }
 
+      await recordAdminAudit({
+        actor: request.authenticatedUser,
+        action: "coupon.create",
+        targetType: "coupon",
+        targetId: result.coupon.code,
+      });
+
       response.status(201).json({ coupon: result.coupon });
     } catch (error) {
       next(error);
@@ -182,6 +190,12 @@ export function createAdminCouponsRouter(repository: CouponRepository) {
         sendCouponError(response, 404, "COUPON_NOT_FOUND", "Coupon not found.");
         return;
       }
+      await recordAdminAudit({
+        actor: request.authenticatedUser,
+        action: "coupon.delete",
+        targetType: "coupon",
+        targetId: String(request.params.id ?? ""),
+      });
       response.status(200).json({ deleted: true });
     } catch (error) {
       next(error);

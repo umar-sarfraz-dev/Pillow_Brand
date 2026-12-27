@@ -8,6 +8,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { Button, Select } from "../components/ui";
+import { AdminShell } from "../components/AdminShell";
 import {
   loadAdminOrdersPage,
   submitAdminOrderAction,
@@ -87,55 +88,7 @@ export default function AdminOrdersPage({ loaderData }: Route.ComponentProps) {
   );
 
   return (
-    <div className="admin-portal">
-      <aside className="admin-sidebar" aria-label="Admin navigation">
-        <div className="admin-sidebar__brand">
-          <div>
-            <p className="admin-sidebar__title">Pillow</p>
-            <p className="admin-sidebar__subtitle">Admin Portal</p>
-          </div>
-        </div>
-
-        <nav className="admin-sidebar__nav">
-          <Link to="/admin/products" className="admin-sidebar__link">
-            <span>Products &amp; Inventory</span>
-          </Link>
-          <Link
-            to="/admin/orders"
-            className="admin-sidebar__link"
-            data-active="true"
-          >
-            <span>Orders</span>
-            <span className="admin-sidebar__badge">
-              {loaderData.summary.totalOrders}
-            </span>
-          </Link>
-          <Link to="/admin/categories" className="admin-sidebar__link">
-            <span>Categories</span>
-          </Link>
-          <Link to="/admin/coupons" className="admin-sidebar__link">
-            <span>Discounts &amp; Coupons</span>
-          </Link>
-          <Link to="/shop" className="admin-sidebar__link">
-            <span>Storefront</span>
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar__footer">
-          <div className="admin-sidebar__session">
-            <p className="admin-sidebar__session-title">Administrator</p>
-            <span className="admin-sidebar__session-pill">Session Active</span>
-          </div>
-          <Form method="post">
-            <input type="hidden" name="intent" value="logout" />
-            <button type="submit" className="admin-sidebar__logout">
-              Sign out
-            </button>
-          </Form>
-        </div>
-      </aside>
-
-      <main className="admin-workspace">
+    <AdminShell activeSection="orders" badgeCount={loaderData.summary.totalOrders}>
         <header className="admin-topbar">
           <div>
             <h1>Orders Management</h1>
@@ -387,7 +340,6 @@ export default function AdminOrdersPage({ loaderData }: Route.ComponentProps) {
             </div>
           )}
         </section>
-      </main>
-    </div>
+    </AdminShell>
   );
 }

@@ -125,6 +125,9 @@ const orderSchema = new Schema(
 );
 
 orderSchema.index({ orderNumber: 1 }, { unique: true });
+orderSchema.index({ "customer.email": 1, createdAt: -1 });
+orderSchema.index({ fulfilmentStatus: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 });
 
 export type OrderDocument = InferSchemaType<typeof orderSchema>;
 

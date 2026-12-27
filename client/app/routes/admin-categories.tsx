@@ -8,6 +8,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { Button, Input, Textarea } from "../components/ui";
+import { AdminShell } from "../components/AdminShell";
 import {
   loadAdminCategoriesPage,
   submitAdminCategoryAction,
@@ -87,55 +88,7 @@ export default function AdminCategoriesPage({
   );
 
   return (
-    <div className="admin-portal">
-      <aside className="admin-sidebar" aria-label="Admin navigation">
-        <div className="admin-sidebar__brand">
-          <div>
-            <p className="admin-sidebar__title">Pillow</p>
-            <p className="admin-sidebar__subtitle">Admin Portal</p>
-          </div>
-        </div>
-
-        <nav className="admin-sidebar__nav">
-          <Link to="/admin/products" className="admin-sidebar__link">
-            <span>Products &amp; Inventory</span>
-          </Link>
-          <Link to="/admin/orders" className="admin-sidebar__link">
-            <span>Orders</span>
-          </Link>
-          <Link
-            to="/admin/categories"
-            className="admin-sidebar__link"
-            data-active="true"
-          >
-            <span>Categories</span>
-            <span className="admin-sidebar__badge">
-              {loaderData.categories.length}
-            </span>
-          </Link>
-          <Link to="/admin/coupons" className="admin-sidebar__link">
-            <span>Discounts &amp; Coupons</span>
-          </Link>
-          <Link to="/shop" className="admin-sidebar__link">
-            <span>Storefront</span>
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar__footer">
-          <div className="admin-sidebar__session">
-            <p className="admin-sidebar__session-title">Administrator</p>
-            <span className="admin-sidebar__session-pill">Session Active</span>
-          </div>
-          <Form method="post">
-            <input type="hidden" name="intent" value="logout" />
-            <button type="submit" className="admin-sidebar__logout">
-              Sign out
-            </button>
-          </Form>
-        </div>
-      </aside>
-
-      <main className="admin-workspace">
+    <AdminShell activeSection="categories" badgeCount={loaderData.categories.length}>
         <header className="admin-topbar">
           <div>
             <h1>Category &amp; Collection Management</h1>
@@ -431,7 +384,6 @@ export default function AdminCategoriesPage({
             </div>
           </div>
         )}
-      </main>
-    </div>
+    </AdminShell>
   );
 }

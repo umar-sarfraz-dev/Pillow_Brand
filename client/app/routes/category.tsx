@@ -10,6 +10,7 @@ import {
 } from "../services/product-api.server";
 import type { Product } from "../types/product";
 import { formatMoney } from "../utils/format-money";
+import { buildSeoMeta } from "../utils/seo";
 import "./catalogue.css";
 
 export interface CategoryLoaderData {
@@ -57,21 +58,16 @@ export async function loader({
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  const categoryName = loaderData?.category.name;
+  const category = loaderData?.category;
 
-  return [
-    {
-      title: categoryName
-        ? `${categoryName} | Pillow`
-        : "Category not found | Pillow",
-    },
-    {
-      name: "description",
-      content: categoryName
-        ? `Browse the ${categoryName} category at Pillow.`
-        : "The requested category was not found.",
-    },
-  ];
+  return buildSeoMeta({
+    title: category?.name ? `${category.name} | Pillow` : "Category not found | Pillow",
+    description: category?.name
+      ? `Browse the ${category.name} category at Pillow.`
+      : "The requested category was not found.",
+    path: category?.slug ? `/shop/${category.slug}` : "/shop",
+    image: category?.image,
+  });
 }
 
 function buildCategoryPageHref(slug: string, page: number): string {

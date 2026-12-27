@@ -1,4 +1,5 @@
 import { Router, type Response } from "express";
+import { recordAdminAudit } from "../models/audit-log.ts";
 import type {
   CategoryAdminRepository,
   UpsertCategoryInput,
@@ -129,6 +130,13 @@ export function createAdminCategoriesRouter(
         return;
       }
 
+      await recordAdminAudit({
+        actor: request.authenticatedUser,
+        action: "category.create",
+        targetType: "category",
+        targetId: result.category.slug,
+      });
+
       response.status(201).json({ category: result.category });
     } catch (error) {
       next(error);
@@ -152,6 +160,13 @@ export function createAdminCategoriesRouter(
         return;
       }
 
+      await recordAdminAudit({
+        actor: request.authenticatedUser,
+        action: "category.update",
+        targetType: "category",
+        targetId: result.category.slug,
+      });
+
       response.status(200).json({ category: result.category });
     } catch (error) {
       next(error);
@@ -167,6 +182,13 @@ export function createAdminCategoriesRouter(
         sendCategoryError(response, result.status, result.code, result.message);
         return;
       }
+
+      await recordAdminAudit({
+        actor: request.authenticatedUser,
+        action: "category.delete",
+        targetType: "category",
+        targetId: String(request.params.id ?? ""),
+      });
 
       response.status(200).json({ deleted: true });
     } catch (error) {

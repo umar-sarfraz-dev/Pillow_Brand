@@ -6,6 +6,7 @@ import { fetchProductBySlug } from "../services/product-api.server";
 import type { Product } from "../types/product";
 import { formatMoney } from "../utils/format-money";
 import { useCart } from "../utils/cart";
+import { buildSeoMeta } from "../utils/seo";
 import "./catalogue.css";
 
 export interface ProductDetailLoaderData {
@@ -113,25 +114,23 @@ export async function loader({
 export function meta({ loaderData }: Route.MetaArgs) {
   const product = loaderData?.product;
   if (!product) {
-    return [
-      { title: "Product unavailable | Pillow" },
-      {
-        name: "description",
-        content: "Product details are currently unavailable.",
-      },
-    ];
+    return buildSeoMeta({
+      title: "Product unavailable | Pillow",
+      description: "Product details are currently unavailable.",
+      path: "/shop",
+    });
   }
 
-  return [
-    { title: product.seo?.title || `${product.name} | Pillow` },
-    {
-      name: "description",
-      content:
-        product.seo?.description ||
-        product.description ||
-        `${product.name} at Pillow.`,
-    },
-  ];
+  return buildSeoMeta({
+    title: product.seo?.title || `${product.name} | Pillow`,
+    description:
+      product.seo?.description ||
+      product.description ||
+      `${product.name} at Pillow.`,
+    path: `/products/${product.slug}`,
+    image: product.images?.[0]?.url,
+    type: "product",
+  });
 }
 
 export default function ProductDetailPage({

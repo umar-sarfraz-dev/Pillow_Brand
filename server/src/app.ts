@@ -25,6 +25,8 @@ import {
   createStrictCorsMiddleware,
   sanitizeMongoInput,
 } from "./middleware/security.ts";
+import { CategoryModel } from "./models/category.ts";
+import { categories as defaultCategories } from "../../client/app/data/categories.ts";
 import type { ProductReadRepository } from "./repositories/product-read.ts";
 
 export interface AppDependencies {
@@ -166,6 +168,28 @@ export function createApp({
     ),
   );
   app.use("/api/products", publicApiRateLimit, createProductsRouter(productRepository));
+  app.get("/api/categories", publicApiRateLimit, async (_request, response, next) => {
+    try {
+      const docs = await CategoryModel.find({ visible: true })
+        .sort({ sortOrder: 1, name: 1 })
+        .exec();
+      if (docs.length === 0) {
+        response.status(200).json({ categories: defaultCategories });
+        return;
+      }
+      response.status(200).json({
+        categories: docs.map((doc) => ({
+          slug: doc.slug,
+          name: doc.name,
+          description: doc.description,
+          image: doc.image ?? "/images/optimized/pillows-lifestyle.webp",
+          imageAlt: doc.imageAlt ?? doc.name,
+        })),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
   app.use(
     "/api/orders",
     checkoutRateLimit,

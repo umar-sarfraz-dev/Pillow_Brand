@@ -153,8 +153,8 @@ export function Header() {
       <div className="storefront-announcement">
         <p className="storefront-announcement__text">
           <span aria-hidden="true">✨ </span>
-          30-NIGHT TRIAL &bull; FREE SHIPPING ON ALL ORDERS OVER $75 &bull; 40%
-          OFF FIRST ORDER
+          HANDCRAFTED HOME TEXTILES &bull; CASH ON DELIVERY ACROSS PAKISTAN
+          &bull; PILLOW STUDIO
         </p>
       </div>
 

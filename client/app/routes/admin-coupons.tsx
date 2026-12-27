@@ -8,6 +8,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { Button, Input, Select } from "../components/ui";
+import { AdminShell } from "../components/AdminShell";
 import {
   loadAdminCouponsPage,
   submitAdminCouponAction,
@@ -59,55 +60,7 @@ export default function AdminCouponsPage({ loaderData }: Route.ComponentProps) {
   const totalUses = loaderData.coupons.reduce((sum, c) => sum + c.usedCount, 0);
 
   return (
-    <div className="admin-portal">
-      <aside className="admin-sidebar" aria-label="Admin navigation">
-        <div className="admin-sidebar__brand">
-          <div>
-            <p className="admin-sidebar__title">Pillow</p>
-            <p className="admin-sidebar__subtitle">Admin Portal</p>
-          </div>
-        </div>
-
-        <nav className="admin-sidebar__nav">
-          <Link to="/admin/products" className="admin-sidebar__link">
-            <span>Products &amp; Inventory</span>
-          </Link>
-          <Link to="/admin/orders" className="admin-sidebar__link">
-            <span>Orders</span>
-          </Link>
-          <Link to="/admin/categories" className="admin-sidebar__link">
-            <span>Categories</span>
-          </Link>
-          <Link
-            to="/admin/coupons"
-            className="admin-sidebar__link"
-            data-active="true"
-          >
-            <span>Discounts &amp; Coupons</span>
-            <span className="admin-sidebar__badge">
-              {loaderData.coupons.length}
-            </span>
-          </Link>
-          <Link to="/shop" className="admin-sidebar__link">
-            <span>Storefront</span>
-          </Link>
-        </nav>
-
-        <div className="admin-sidebar__footer">
-          <div className="admin-sidebar__session">
-            <p className="admin-sidebar__session-title">Administrator</p>
-            <span className="admin-sidebar__session-pill">Session Active</span>
-          </div>
-          <Form method="post">
-            <input type="hidden" name="intent" value="logout" />
-            <button type="submit" className="admin-sidebar__logout">
-              Sign out
-            </button>
-          </Form>
-        </div>
-      </aside>
-
-      <main className="admin-workspace">
+    <AdminShell activeSection="coupons" badgeCount={loaderData.coupons.length}>
         <header className="admin-topbar">
           <div>
             <h1>Discounts &amp; Coupons</h1>
@@ -331,7 +284,6 @@ export default function AdminCouponsPage({ loaderData }: Route.ComponentProps) {
             </div>
           )}
         </section>
-      </main>
-    </div>
+    </AdminShell>
   );
 }

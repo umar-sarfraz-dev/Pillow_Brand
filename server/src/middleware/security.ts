@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 
-const DEFAULT_ALLOWED_ORIGINS = [
-  "https://pillow-brand.vercel.app",
+const PRODUCTION_ALLOWED_ORIGINS = ["https://pillow-brand.vercel.app"];
+const DEV_ALLOWED_ORIGINS = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
@@ -11,7 +11,11 @@ function getAllowedOrigins() {
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
-  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]);
+  const base =
+    process.env.NODE_ENV === "production"
+      ? PRODUCTION_ALLOWED_ORIGINS
+      : [...PRODUCTION_ALLOWED_ORIGINS, ...DEV_ALLOWED_ORIGINS];
+  return new Set([...base, ...configured]);
 }
 
 function sanitizeValue(value: unknown): unknown {
