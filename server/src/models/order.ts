@@ -70,6 +70,8 @@ const orderSchema = new Schema(
       uppercase: true,
       match: ORDER_NUMBER_PATTERN,
     },
+    viewTokenHash: { type: String, trim: true, default: undefined },
+    customerUserId: { type: String, trim: true, default: undefined },
     customer: { type: orderCustomerSchema, required: true },
     items: {
       type: [orderItemSchema],
@@ -125,6 +127,7 @@ const orderSchema = new Schema(
 );
 
 orderSchema.index({ orderNumber: 1 }, { unique: true });
+orderSchema.index({ customerUserId: 1, createdAt: -1 });
 orderSchema.index({ "customer.email": 1, createdAt: -1 });
 orderSchema.index({ fulfilmentStatus: 1, createdAt: -1 });
 orderSchema.index({ createdAt: -1 });

@@ -195,7 +195,7 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
           {orders.length === 0 ? (
             <div style={{ marginTop: "1rem" }}>
               <p className="pillow-cart-item__meta">
-                No orders found for {user.email} yet.
+                No orders linked to your account yet.
               </p>
               <Link
                 to="/shop"

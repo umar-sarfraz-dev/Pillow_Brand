@@ -7,8 +7,14 @@ import { useCart } from "../utils/cart";
 import { formatMoney } from "../utils/format-money";
 import "./checkout.css";
 
-export async function loader({ params }: Route.LoaderArgs) {
-  const result = await fetchOrderByNumber(params.orderNumber);
+export async function loader({ params, request }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  const token = url.searchParams.get("token")?.trim() || undefined;
+  const cookie = request.headers.get("cookie") || undefined;
+  const result = await fetchOrderByNumber(params.orderNumber, {
+    token,
+    cookie,
+  });
   if (!result.ok) {
     if (result.notFound) {
       throw new Response("Order not found", { status: 404 });

@@ -86,7 +86,12 @@ export async function action({ request }: Route.ActionArgs) {
     return { error: result.error };
   }
 
-  return redirect(`/orders/${encodeURIComponent(result.order.orderNumber)}?placed=1`);
+  const tokenQuery = result.viewToken
+    ? `&token=${encodeURIComponent(result.viewToken)}`
+    : "";
+  return redirect(
+    `/orders/${encodeURIComponent(result.order.orderNumber)}?placed=1${tokenQuery}`,
+  );
 }
 
 export default function CheckoutPage() {
