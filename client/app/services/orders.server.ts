@@ -88,7 +88,7 @@ export async function validateCouponOnApi(
 }
 
 export type CreateOrderApiResult =
-  | { ok: true; order: OrderSummary }
+  | { ok: true; order: OrderSummary; viewToken?: string }
   | { ok: false; error: string };
 
 export async function createOrderOnApi(
@@ -108,6 +108,7 @@ export async function createOrderOnApi(
 
     const data = (await response.json().catch(() => null)) as {
       order?: OrderSummary;
+      viewToken?: string;
       error?: { message?: string };
     } | null;
 
@@ -120,7 +121,7 @@ export async function createOrderOnApi(
       };
     }
 
-    return { ok: true, order: data.order };
+    return { ok: true, order: data.order, viewToken: data.viewToken };
   } catch {
     return {
       ok: false,
@@ -131,21 +132,26 @@ export async function createOrderOnApi(
 
 export async function fetchOrderByNumber(
   orderNumber: string,
-  fetchImpl: typeof fetch = fetch,
+  options: { token?: string; cookie?: string; fetchImpl?: typeof fetch } = {},
 ): Promise<{ ok: true; order: OrderSummary } | { ok: false; notFound?: boolean; error: string }> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const query = options.token ? `?token=${encodeURIComponent(options.token)}` : "";
   try {
     const response = await fetchImpl(
-      `${getApiBaseUrl()}/api/orders/${encodeURIComponent(orderNumber)}`,
+      `${getApiBaseUrl()}/api/orders/${encodeURIComponent(orderNumber)}${query}`,
+      {
+        headers: options.cookie ? { cookie: options.cookie } : undefined,
+      },
     );
     const data = (await response.json().catch(() => null)) as {
       order?: OrderSummary;
       error?: { message?: string };
     } | null;
 
-    if (response.status === 404 || response.status === 400) {
+    if (response.status === 404 || response.status === 400 || response.status === 401) {
       return {
         ok: false,
-        notFound: true,
+        notFound: response.status === 404 || response.status === 400,
         error: data?.error?.message ?? "Order not found.",
       };
     }

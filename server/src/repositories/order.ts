@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { OrderModel } from "../models/order.ts";
 import { ProductModel } from "../models/product.ts";
 import { couponRepository } from "./coupon.ts";
@@ -10,6 +10,7 @@ export interface CreateOrderItemInput {
 }
 
 export interface CreateOrderInput {
+  customerUserId?: string;
   customer: {
     fullName: string;
     phone: string;
@@ -57,13 +58,25 @@ export interface PublicOrderSummary {
 }
 
 export type CreateOrderResult =
-  | { ok: true; order: PublicOrderSummary }
+  | { ok: true; order: PublicOrderSummary; viewToken: string }
   | { ok: false; status: number; code: string; message: string };
+
+export interface OrderAccessCheck {
+  userId?: string;
+  viewToken?: string;
+}
 
 export interface OrderRepository {
   createOrder(input: CreateOrderInput): Promise<CreateOrderResult>;
-  findByOrderNumber(orderNumber: string): Promise<PublicOrderSummary | null>;
-  findByCustomerEmail(email: string): Promise<PublicOrderSummary[]>;
+  findAuthorizedOrder(
+    orderNumber: string,
+    access: OrderAccessCheck,
+  ): Promise<PublicOrderSummary | null>;
+  findByCustomerUserId(userId: string): Promise<PublicOrderSummary[]>;
+}
+
+export function hashOrderViewToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
 }
 
 function generateOrderNumber() {
@@ -300,9 +313,13 @@ export const orderRepository: OrderRepository = {
 
     const shippingMinor = 0;
     const totalMinor = Math.max(0, subtotalMinor - discountMinor + shippingMinor);
+    const viewToken = randomBytes(32).toString("base64url");
+    const viewTokenHash = hashOrderViewToken(viewToken);
 
     const created = await OrderModel.create({
       orderNumber: generateOrderNumber(),
+      viewTokenHash,
+      ...(input.customerUserId ? { customerUserId: input.customerUserId } : {}),
       customer: input.customer,
       items: orderItems,
       subtotalMinor,
@@ -323,20 +340,38 @@ export const orderRepository: OrderRepository = {
     return {
       ok: true,
       order: toPublicOrderSummary(created),
+      viewToken,
     };
   },
 
-  async findByOrderNumber(orderNumber) {
+  async findAuthorizedOrder(orderNumber, access) {
     const doc = await OrderModel.findOne({
       orderNumber: orderNumber.trim().toUpperCase(),
     }).exec();
-    return doc ? toPublicOrderSummary(doc) : null;
+    if (!doc) return null;
+
+    if (access.userId && doc.customerUserId && access.userId === doc.customerUserId) {
+      return toPublicOrderSummary(doc);
+    }
+
+    if (access.viewToken && doc.viewTokenHash) {
+      const providedHash = Buffer.from(hashOrderViewToken(access.viewToken));
+      const expectedHash = Buffer.from(doc.viewTokenHash);
+      if (
+        providedHash.length === expectedHash.length &&
+        timingSafeEqual(providedHash, expectedHash)
+      ) {
+        return toPublicOrderSummary(doc);
+      }
+    }
+
+    return null;
   },
 
-  async findByCustomerEmail(email) {
-    const normalized = email.trim().toLowerCase();
+  async findByCustomerUserId(userId) {
+    const normalized = userId.trim();
     if (!normalized) return [];
-    const docs = await OrderModel.find({ "customer.email": normalized })
+    const docs = await OrderModel.find({ customerUserId: normalized })
       .sort({ createdAt: -1 })
       .limit(50)
       .exec();

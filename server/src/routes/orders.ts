@@ -127,8 +127,8 @@ export function createOrdersRouter(
     requireAuthentication(authRepo),
     async (request, response, next) => {
       try {
-        const email = request.authenticatedUser?.email ?? "";
-        const orders = await repository.findByCustomerEmail(email);
+        const userId = request.authenticatedUser?.id ?? "";
+        const orders = await repository.findByCustomerUserId(userId);
         response.status(200).json({ orders });
       } catch (error) {
         next(error);
@@ -139,17 +139,17 @@ export function createOrdersRouter(
   router.post("/", async (request, response, next) => {
     try {
       const sessionToken = readSessionToken(request.headers.cookie);
-      if (sessionToken) {
-        const sessionUser = await authRepo.findUserBySessionToken(sessionToken);
-        if (sessionUser?.role === "admin") {
-          sendOrderError(
-            response,
-            403,
-            "ADMIN_CHECKOUT_BLOCKED",
-            "Administrator accounts cannot place customer orders. Sign out or use a customer account to purchase.",
-          );
-          return;
-        }
+      const sessionUser = sessionToken
+        ? await authRepo.findUserBySessionToken(sessionToken)
+        : null;
+      if (sessionUser?.role === "admin") {
+        sendOrderError(
+          response,
+          403,
+          "ADMIN_CHECKOUT_BLOCKED",
+          "Administrator accounts cannot place customer orders. Sign out or use a customer account to purchase.",
+        );
+        return;
       }
 
       const parsed = validateCreateOrderBody(request.body);
@@ -158,13 +158,21 @@ export function createOrdersRouter(
         return;
       }
 
-      const result = await repository.createOrder(parsed.input);
+      const result = await repository.createOrder({
+        ...parsed.input,
+        ...(sessionUser?.role === "customer"
+          ? { customerUserId: sessionUser.id }
+          : {}),
+      });
       if (!result.ok) {
         sendOrderError(response, result.status, result.code, result.message);
         return;
       }
 
-      response.status(201).json({ order: result.order });
+      response.status(201).json({
+        order: result.order,
+        viewToken: result.viewToken,
+      });
     } catch (error) {
       next(error);
     }
@@ -178,7 +186,30 @@ export function createOrdersRouter(
         return;
       }
 
-      const order = await repository.findByOrderNumber(orderNumber);
+      const sessionToken = readSessionToken(request.headers.cookie);
+      const sessionUser = sessionToken
+        ? await authRepo.findUserBySessionToken(sessionToken)
+        : null;
+      const customerUserId =
+        sessionUser?.role === "customer" ? sessionUser.id : undefined;
+
+      const queryToken =
+        typeof request.query.token === "string" ? request.query.token.trim() : "";
+      const headerToken =
+        typeof request.headers["x-order-token"] === "string"
+          ? request.headers["x-order-token"].trim()
+          : "";
+      const viewToken = queryToken || headerToken || undefined;
+
+      if (!customerUserId && !viewToken) {
+        sendOrderError(response, 404, "ORDER_NOT_FOUND", "Order not found.");
+        return;
+      }
+
+      const order = await repository.findAuthorizedOrder(orderNumber, {
+        userId: customerUserId,
+        viewToken,
+      });
       if (!order) {
         sendOrderError(response, 404, "ORDER_NOT_FOUND", "Order not found.");
         return;
