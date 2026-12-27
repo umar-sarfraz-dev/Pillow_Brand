@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { Types } from "mongoose";
 import { AuthSessionModel } from "../models/auth-session.ts";
 import { UserModel } from "../models/user.ts";
+import { SESSION_MAX_AGE_SECONDS } from "../security/session-cookie.ts";
 import type { PublicUser, RegistrationInput } from "../auth/types.ts";
 
 export interface CredentialUser extends PublicUser {
@@ -18,7 +19,7 @@ export interface AuthRepository {
   revokeSessionByToken(token: string): Promise<void>;
 }
 
-const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_LIFETIME_MS = SESSION_MAX_AGE_SECONDS * 1000;
 
 function hashSessionToken(token: string) {
   return createHash("sha256").update(token).digest("hex");

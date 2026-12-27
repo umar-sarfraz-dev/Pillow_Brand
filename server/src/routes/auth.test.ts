@@ -109,7 +109,7 @@ test("registration hashes the password and returns only safe customer fields", a
     assert.match(cookie, /HttpOnly/i);
     assert.match(cookie, /SameSite=Lax/i);
     assert.match(cookie, /Path=\//i);
-    assert.match(cookie, /Max-Age=604800/i);
+    assert.match(cookie, /Max-Age=3600/i);
     assert.match(cookie, new RegExp(`^pillow_session=${SESSION_TOKEN}`));
     assert.equal(response.headers.get("cache-control"), "no-store");
   });

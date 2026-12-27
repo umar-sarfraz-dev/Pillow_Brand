@@ -11,6 +11,7 @@ test("session cookies are HttpOnly, SameSite Lax, and Secure only when requested
   const developmentCookie = serializeSessionCookie(token, false);
   const productionCookie = serializeSessionCookie(token, true);
 
+  assert.strictEqual(SESSION_MAX_AGE_SECONDS, 3600);
   assert.match(developmentCookie, /HttpOnly/);
   assert.match(developmentCookie, /SameSite=Lax/);
   assert.match(developmentCookie, /Path=\//);
