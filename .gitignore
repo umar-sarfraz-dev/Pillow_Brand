@@ -11,3 +11,16 @@ coverage/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Local AI tooling & skills
+.agents/
+.claude/
+skills-lock.json
+
+# Local security audit docs (do not commit)
+SECURITY_AUDIT_GUIDE.md
+SECURITY_REPORT.md
+
+# Generated JS artifacts alongside TypeScript sources
+client/app/data/*.js
+client/app/types/*.js

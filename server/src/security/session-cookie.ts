@@ -1,7 +1,7 @@
 import type { Response } from "express";
 
 export const SESSION_COOKIE_NAME = "pillow_session";
-export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+export const SESSION_MAX_AGE_SECONDS = 60 * 60; // 1 hour
 
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
