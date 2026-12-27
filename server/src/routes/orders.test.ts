@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { createApp } from "../app.ts";
 import type { OrderRepository, PublicOrderSummary } from "../repositories/order.ts";
+import type { AuthRepository } from "../repositories/auth.ts";
 
 const SAMPLE_ORDER: PublicOrderSummary = {
   orderNumber: "PLW-20261225-A1B2C3",
@@ -38,10 +39,12 @@ const SAMPLE_ORDER: PublicOrderSummary = {
 async function withServer(
   repository: OrderRepository,
   fn: (baseUrl: string) => Promise<void>,
+  authRepo?: AuthRepository,
 ) {
   const app = createApp({
     isDatabaseReady: () => true,
     orderRepository: repository,
+    ...(authRepo ? { authRepository: authRepo } : {}),
   });
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -148,4 +151,66 @@ test("POST /api/orders creates a COD order and GET /api/orders/:orderNumber retu
     const missingRes = await fetch(`${baseUrl}/api/orders/PLW-20261225-FFFFFF`);
     assert.equal(missingRes.status, 404);
   });
+});
+
+test("POST /api/orders blocks authenticated admin sessions with 403", async () => {
+  const adminToken = "C".repeat(43);
+  const repo: OrderRepository = {
+    async createOrder() {
+      throw new Error("Should not create order for admin");
+    },
+    async findByOrderNumber() {
+      return null;
+    },
+    async findByCustomerEmail() {
+      return [];
+    },
+  };
+  const authRepo: AuthRepository = {
+    async findUserBySessionToken(token) {
+      if (token === adminToken) {
+        return {
+          id: "admin-1",
+          name: "Admin",
+          email: "admin@example.com",
+          role: "admin",
+        };
+      }
+      return null;
+    },
+    async findUserByEmail() {
+      return null;
+    },
+    async createCustomer() {
+      throw new Error("Unused");
+    },
+    async createSession() {
+      throw new Error("Unused");
+    },
+    async revokeSessionByToken() {},
+  };
+
+  await withServer(
+    repo,
+    async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `pillow_session=${adminToken}`,
+        },
+        body: JSON.stringify({
+          customer: {
+            fullName: "Admin User",
+            phone: "03001234567",
+            address: "House 12, Gulberg",
+            city: "Lahore",
+          },
+          items: [{ slug: "pillow-product-shot", quantity: 1 }],
+        }),
+      });
+      assert.equal(res.status, 403);
+    },
+    authRepo,
+  );
 });

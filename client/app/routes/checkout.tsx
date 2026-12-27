@@ -65,18 +65,22 @@ export async function action({ request }: Route.ActionArgs) {
     return { error: "Your cart is empty. Add an item before checking out." };
   }
 
-  const result = await createOrderOnApi({
-    customer: {
-      fullName,
-      phone,
-      ...(email ? { email } : {}),
-      address,
-      city,
-      ...(notes ? { notes } : {}),
+  const result = await createOrderOnApi(
+    {
+      customer: {
+        fullName,
+        phone,
+        ...(email ? { email } : {}),
+        address,
+        city,
+        ...(notes ? { notes } : {}),
+      },
+      items,
+      ...(couponCode ? { couponCode } : {}),
     },
-    items,
-    ...(couponCode ? { couponCode } : {}),
-  });
+    fetch,
+    request.headers.get("cookie") ?? undefined,
+  );
 
   if (!result.ok) {
     return { error: result.error };
@@ -86,7 +90,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function CheckoutPage() {
-  const { items, itemCount, subtotalMinor, currency } = useCart();
+  const { items, itemCount, subtotalMinor, currency, isAdmin } = useCart();
   const actionData = useActionData<typeof action>();
   const couponFetcher = useFetcher<typeof action>();
   const [couponInput, setCouponInput] = useState("");
@@ -125,7 +129,21 @@ export default function CheckoutPage() {
           <h1>Delivery &amp; Payment</h1>
         </header>
 
-        {items.length === 0 ? (
+        {isAdmin ? (
+          <section className="pillow-empty-card" aria-label="Admin restriction">
+            <h2>Administrator Mode Active</h2>
+            <p>
+              Administrator accounts cannot place customer orders. Return to the
+              Admin Portal or sign out first to place an order as a customer.
+            </p>
+            <Link
+              to="/admin/products"
+              className="pillow-btn pillow-btn--primary"
+            >
+              Open Admin Portal
+            </Link>
+          </section>
+        ) : items.length === 0 ? (
           <section className="pillow-empty-card" aria-label="Empty cart">
             <h2>Your cart is empty</h2>
             <p>Add products to your cart before proceeding to checkout.</p>

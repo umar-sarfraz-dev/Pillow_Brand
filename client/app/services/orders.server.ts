@@ -94,11 +94,15 @@ export type CreateOrderApiResult =
 export async function createOrderOnApi(
   payload: CreateOrderPayload,
   fetchImpl: typeof fetch = fetch,
+  cookie?: string,
 ): Promise<CreateOrderApiResult> {
   try {
     const response = await fetchImpl(`${getApiBaseUrl()}/api/orders`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(cookie ? { cookie } : {}),
+      },
       body: JSON.stringify(payload),
     });
 

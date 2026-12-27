@@ -123,6 +123,40 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
 
   const { user, orders } = loaderData;
 
+  if (user.role === "admin") {
+    return (
+      <main className="pillow-checkout-page">
+        <div className="pillow-checkout-shell">
+          <header className="pillow-checkout-header">
+            <p className="pillow-checkout-eyebrow">Administrator Session</p>
+            <h1>Signed in as {user.name}</h1>
+            <p className="pillow-cart-item__meta">{user.email}</p>
+          </header>
+
+          <section className="pillow-checkout-form-card">
+            <h2>Admin Portal Access</h2>
+            <p className="pillow-cart-item__meta" style={{ marginBottom: "1.25rem" }}>
+              Administrator accounts are restricted from placing customer orders.
+              Use the Admin Portal to manage products, orders, categories, and
+              coupons, or sign out to shop as a customer.
+            </p>
+            <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+              <Link to="/admin/products" className="pillow-btn pillow-btn--primary">
+                Open Admin Portal
+              </Link>
+              <Form method="post">
+                <input type="hidden" name="intent" value="logout" />
+                <Button type="submit" variant="outline">
+                  Sign Out
+                </Button>
+              </Form>
+            </div>
+          </section>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="pillow-checkout-page">
       <div className="pillow-checkout-shell">

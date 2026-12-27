@@ -145,7 +145,7 @@ export default function ProductDetailPage({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [cartNotice, setCartNotice] = useState(false);
-  const { addItem } = useCart();
+  const { addItem, isAdmin } = useCart();
 
   if (apiError || !product) {
     return (
@@ -406,6 +406,11 @@ export default function ProductDetailPage({
             {detailsComingSoon ? (
               <p className="product-detail__availability" role="status">
                 Details coming soon. This item is not available for purchase.
+              </p>
+            ) : isAdmin ? (
+              <p className="product-detail__availability" role="status">
+                Signed in as Administrator. Admin accounts cannot add items to
+                cart or place orders.
               </p>
             ) : (
               <>

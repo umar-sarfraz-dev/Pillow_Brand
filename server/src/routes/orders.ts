@@ -1,6 +1,7 @@
 import { Router, type Response } from "express";
 import { requireAuthentication } from "../middleware/require-authentication.ts";
 import { authRepository, type AuthRepository } from "../repositories/auth.ts";
+import { readSessionToken } from "../security/session-cookie.ts";
 import type {
   CreateOrderInput,
   CreateOrderItemInput,
@@ -137,6 +138,20 @@ export function createOrdersRouter(
 
   router.post("/", async (request, response, next) => {
     try {
+      const sessionToken = readSessionToken(request.headers.cookie);
+      if (sessionToken) {
+        const sessionUser = await authRepo.findUserBySessionToken(sessionToken);
+        if (sessionUser?.role === "admin") {
+          sendOrderError(
+            response,
+            403,
+            "ADMIN_CHECKOUT_BLOCKED",
+            "Administrator accounts cannot place customer orders. Sign out or use a customer account to purchase.",
+          );
+          return;
+        }
+      }
+
       const parsed = validateCreateOrderBody(request.body);
       if (!parsed.ok) {
         sendOrderError(response, 400, "INVALID_ORDER", parsed.message);

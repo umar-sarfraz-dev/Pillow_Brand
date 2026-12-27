@@ -191,7 +191,7 @@ export default function Home({
       Boolean(product.salePrice ?? product.price),
   );
   const navigate = useNavigate();
-  const { addItem } = useCart();
+  const { addItem, isAdmin } = useCart();
   const mainRef = useRef<HTMLElement>(null);
   const essentialsTrackRef = useRef<HTMLUListElement>(null);
   const [activeEssentialIndex, setActiveEssentialIndex] = useState(0);
@@ -451,15 +451,24 @@ export default function Home({
                         <p className="essential-card__price">{priceLabel}</p>
                       </div>
 
-                      <button
-                        type="button"
-                        className="essential-card__quick-add"
-                        data-added={isAdded}
-                        onClick={() => handleQuickAdd(item.slug)}
-                        aria-label={`Quick add ${item.title}`}
-                      >
-                        {isAdded ? "Added ✓" : "Quick Add +"}
-                      </button>
+                      {isAdmin ? (
+                        <Link
+                          to={item.to}
+                          className="essential-card__quick-add"
+                        >
+                          View
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          className="essential-card__quick-add"
+                          data-added={isAdded}
+                          onClick={() => handleQuickAdd(item.slug)}
+                          aria-label={`Quick add ${item.title}`}
+                        >
+                          {isAdded ? "Added ✓" : "Quick Add +"}
+                        </button>
+                      )}
                     </div>
                   </article>
                 </li>
@@ -756,10 +765,12 @@ export default function Home({
               <button
                 type="button"
                 className="combo-summary__cta"
-                disabled={selectedBundleItems.length === 0}
+                disabled={isAdmin || selectedBundleItems.length === 0}
                 onClick={handleBundleCheckout}
               >
-                Add Bundle to Cart &amp; Checkout
+                {isAdmin
+                  ? "Admin Accounts Cannot Checkout"
+                  : "Add Bundle to Cart & Checkout"}
               </button>
             </aside>
           </div>

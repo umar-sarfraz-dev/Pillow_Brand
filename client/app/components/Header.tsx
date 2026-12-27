@@ -102,7 +102,7 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const { itemCount } = useCart();
+  const { itemCount, isAdmin } = useCart();
   const navigate = useNavigate();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -208,27 +208,29 @@ export function Header() {
             </button>
 
             <Link
-              to="/account"
+              to={isAdmin ? "/admin/products" : "/account"}
               className="storefront-header__icon-button"
-              aria-label="My Account"
-              title="My Account"
+              aria-label={isAdmin ? "Admin Portal" : "My Account"}
+              title={isAdmin ? "Admin Portal" : "My Account"}
             >
               <AccountIcon />
             </Link>
 
-            <Link
-              to="/cart"
-              className="storefront-header__icon-button storefront-header__cart-btn"
-              aria-label={`Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`}
-              title="View cart"
-            >
-              <CartIcon />
-              {itemCount > 0 && (
-                <span className="storefront-header__cart-badge" aria-hidden="true">
-                  {itemCount}
-                </span>
-              )}
-            </Link>
+            {!isAdmin && (
+              <Link
+                to="/cart"
+                className="storefront-header__icon-button storefront-header__cart-btn"
+                aria-label={`Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`}
+                title="View cart"
+              >
+                <CartIcon />
+                {itemCount > 0 && (
+                  <span className="storefront-header__cart-badge" aria-hidden="true">
+                    {itemCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             <Link
               to="/shop/pillows"

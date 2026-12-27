@@ -12,8 +12,15 @@ export function meta(_args: Route.MetaArgs) {
 }
 
 export default function CartPage() {
-  const { items, itemCount, subtotalMinor, currency, updateQuantity, removeItem } =
-    useCart();
+  const {
+    items,
+    itemCount,
+    subtotalMinor,
+    currency,
+    isAdmin,
+    updateQuantity,
+    removeItem,
+  } = useCart();
 
   return (
     <main className="pillow-checkout-page">
@@ -23,7 +30,22 @@ export default function CartPage() {
           <h1>Your Cart ({itemCount})</h1>
         </header>
 
-        {items.length === 0 ? (
+        {isAdmin ? (
+          <section className="pillow-empty-card" aria-label="Admin restriction">
+            <h2>Administrator Mode Active</h2>
+            <p>
+              Administrator accounts cannot add items to cart or place customer
+              orders. Open the Admin Portal or sign out to test customer
+              checkout.
+            </p>
+            <Link
+              to="/admin/products"
+              className="pillow-btn pillow-btn--primary"
+            >
+              Open Admin Portal
+            </Link>
+          </section>
+        ) : items.length === 0 ? (
           <section className="pillow-empty-card" aria-label="Empty cart">
             <h2>Your cart is currently empty</h2>
             <p>

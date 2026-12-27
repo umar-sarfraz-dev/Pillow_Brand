@@ -9,8 +9,31 @@ import {
 
 import type { Route } from "./+types/root";
 import { StorefrontLayout } from "./components";
+import { getApiBaseUrl } from "./services/product-api.server";
 import { CartProvider } from "./utils/cart";
 import "./app.css";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const cookie = request.headers.get("cookie") ?? "";
+  if (!cookie.includes("pillow_session=")) {
+    return { userRole: null as string | null };
+  }
+
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
+      headers: { cookie },
+    });
+    if (!response.ok) {
+      return { userRole: null as string | null };
+    }
+    const data = (await response.json().catch(() => null)) as {
+      user?: { role?: string };
+    } | null;
+    return { userRole: data?.user?.role ?? null };
+  } catch {
+    return { userRole: null as string | null };
+  }
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -30,9 +53,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function App() {
+export default function App({ loaderData }: Route.ComponentProps) {
   return (
-    <CartProvider>
+    <CartProvider userRole={loaderData?.userRole ?? null}>
       <StorefrontLayout>
         <Outlet />
       </StorefrontLayout>

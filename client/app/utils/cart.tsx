@@ -37,6 +37,7 @@ interface CartContextValue {
   itemCount: number;
   subtotalMinor: number;
   currency: string;
+  isAdmin: boolean;
   addItem: (input: AddToCartInput) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
@@ -75,7 +76,14 @@ function readStoredCart(): CartItem[] {
   }
 }
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({
+  children,
+  userRole = null,
+}: {
+  children: React.ReactNode;
+  userRole?: string | null;
+}) {
+  const isAdmin = userRole === "admin";
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -94,6 +102,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   const addItem = useCallback((input: AddToCartInput) => {
+    if (isAdmin) return;
     const key = buildCartItemKey(input.slug, input.variantId);
     const qtyToAdd = Math.max(1, Math.min(99, Math.trunc(input.quantity)));
 
@@ -163,12 +172,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       itemCount,
       subtotalMinor,
       currency,
+      isAdmin,
       addItem,
       updateQuantity,
       removeItem,
       clearCart,
     };
-  }, [items, addItem, updateQuantity, removeItem, clearCart]);
+  }, [items, isAdmin, addItem, updateQuantity, removeItem, clearCart]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
@@ -178,6 +188,7 @@ const FALLBACK_CART: CartContextValue = {
   itemCount: 0,
   subtotalMinor: 0,
   currency: "PKR",
+  isAdmin: false,
   addItem: () => {},
   updateQuantity: () => {},
   removeItem: () => {},
