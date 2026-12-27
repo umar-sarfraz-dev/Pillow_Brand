@@ -82,7 +82,24 @@ h6 {
   outline-offset: 3px;
 }
 
+.pillow-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  height: 2px;
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--color-satin-champagne-gold), var(--color-roasted-espresso));
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pillow-scroll-progress {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {

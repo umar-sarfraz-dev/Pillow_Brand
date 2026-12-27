@@ -5,10 +5,16 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from "react-router";
 
 import type { Route } from "./+types/root";
 import { StorefrontLayout } from "./components";
+import {
+  PageTransition,
+  PillowMotionConfig,
+  SmoothScroll,
+} from "./components/motion";
 import { getApiBaseUrl } from "./services/product-api.server";
 import { CartProvider } from "./utils/cart";
 import "./app.css";
@@ -54,12 +60,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
+  const location = useLocation();
   return (
-    <CartProvider userRole={loaderData?.userRole ?? null}>
-      <StorefrontLayout>
-        <Outlet />
-      </StorefrontLayout>
-    </CartProvider>
+    <PillowMotionConfig>
+      <SmoothScroll>
+        <CartProvider userRole={loaderData?.userRole ?? null}>
+          <StorefrontLayout>
+            <PageTransition routeKey={location.pathname}>
+              <Outlet />
+            </PageTransition>
+          </StorefrontLayout>
+        </CartProvider>
+      </SmoothScroll>
+    </PillowMotionConfig>
   );
 }
 

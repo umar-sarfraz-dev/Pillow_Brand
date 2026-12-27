@@ -1,0 +1,100 @@
+{
+  "categories": [
+    {
+      "slug": "bedsheets",
+      "name": "Bedsheets",
+      "image": "/images/optimized/bedsheets-lifestyle.webp",
+      "imageAlt": "Neutral bedsheets arranged across a bed.",
+      "visible": true,
+      "sortOrder": 1
+    },
+    {
+      "slug": "pillows",
+      "name": "Pillows",
+      "image": "/images/optimized/pillows-lifestyle.webp",
+      "imageAlt": "Neutral pillows arranged on a bed.",
+      "visible": true,
+      "sortOrder": 2
+    },
+    {
+      "slug": "pillow-covers",
+      "name": "Pillow Covers",
+      "image": "/images/optimized/pillow-covers-lifestyle.webp",
+      "imageAlt": "A collection of neutral pillow covers arranged on a bed.",
+      "visible": true,
+      "sortOrder": 3
+    }
+  ],
+  "products": [
+    {
+      "slug": "bedsheet-product-shot",
+      "name": "Bedsheet",
+      "category": { "slug": "bedsheets" },
+      "images": [
+        {
+          "url": "/images/optimized/bedsheet-product-shot.webp",
+          "altText": "Folded bedsheet against a neutral background."
+        }
+      ],
+      "price": { "amountMinor": 195000, "currency": "PKR" },
+      "status": "active",
+      "detailsStatus": "complete"
+    },
+    {
+      "slug": "pillow-cover-product-shot",
+      "name": "Pillow Cover",
+      "category": { "slug": "pillow-covers" },
+      "images": [
+        {
+          "url": "/images/optimized/pillow-cover-product-shot.webp",
+          "altText": "Pillow cover displayed against a neutral background."
+        }
+      ],
+      "price": { "amountMinor": 85000, "currency": "PKR" },
+      "status": "active",
+      "detailsStatus": "complete"
+    },
+    {
+      "slug": "pillow-product-shot",
+      "name": "Pillow",
+      "category": { "slug": "pillows" },
+      "images": [
+        {
+          "url": "/images/optimized/pillow-product-shot.webp",
+          "altText": "Pillow displayed against a neutral background."
+        }
+      ],
+      "price": { "amountMinor": 125000, "currency": "PKR" },
+      "status": "active",
+      "detailsStatus": "complete"
+    },
+    {
+      "slug": "stacked-white-pillows",
+      "name": "Stacked White Pillows",
+      "category": { "slug": "pillows" },
+      "images": [
+        {
+          "url": "/images/stacked-white-pillows.jpg",
+          "altText": "Stack of white pillows."
+        }
+      ],
+      "price": { "amountMinor": 185000, "currency": "PKR" },
+      "status": "active",
+      "detailsStatus": "complete"
+    },
+    {
+      "slug": "white-pillow-yellow-backdrop",
+      "name": "White Pillow",
+      "category": { "slug": "pillows" },
+      "images": [
+        {
+          "url": "/images/white-pillow-yellow-backdrop.jpg",
+          "altText": "White pillow photographed against a yellow backdrop."
+        }
+      ],
+      "price": { "amountMinor": 145000, "currency": "PKR" },
+      "status": "active",
+      "detailsStatus": "complete"
+    }
+  ]
+}

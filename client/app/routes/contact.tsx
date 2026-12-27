@@ -39,7 +39,8 @@ export default function ContactPage() {
             <h2>Helpful Links</h2>
             <ul>
               <li>
-                <Link to="/account">View your Account &amp; Order History</Link>
+                <Link to="/login">Sign in</Link> or{" "}
+                <Link to="/signup">Create an account</Link> to view your Order History
               </li>
               <li>
                 <Link to="/shipping-policy">Shipping &amp; Cash on Delivery Policy</Link>

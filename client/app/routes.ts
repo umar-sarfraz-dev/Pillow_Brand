@@ -14,6 +14,8 @@ export default [
   route("cart", "routes/cart.tsx"),
   route("checkout", "routes/checkout.tsx"),
   route("orders/:orderNumber", "routes/order-confirmation.tsx"),
+  route("login", "routes/login.tsx"),
+  route("signup", "routes/signup.tsx"),
   route("account", "routes/account.tsx"),
   route("admin", "routes/admin-index.tsx"),
   route("admin/products", "routes/admin-products.tsx"),

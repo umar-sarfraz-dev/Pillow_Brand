@@ -163,6 +163,17 @@ export default function CheckoutPage() {
               aria-labelledby="checkout-form-heading"
             >
               <h2 id="checkout-form-heading">Customer &amp; Delivery Details</h2>
+              <p className="pillow-summary-note" style={{ marginTop: "-0.5rem" }}>
+                Checking out as a guest? You can also{" "}
+                <Link to="/login?redirect=/checkout" className="pillow-link">
+                  sign in
+                </Link>{" "}
+                or{" "}
+                <Link to="/signup?redirect=/checkout" className="pillow-link">
+                  create an account
+                </Link>{" "}
+                to save this order to your history.
+              </p>
 
               {actionData && "error" in actionData && actionData.error && (
                 <p className="pillow-checkout-alert" role="alert">

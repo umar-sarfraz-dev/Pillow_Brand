@@ -102,7 +102,17 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const { itemCount, isAdmin } = useCart();
+  const { itemCount, isAdmin, userRole } = useCart();
+  const accountHref = isAdmin
+    ? "/admin/products"
+    : userRole
+      ? "/account"
+      : "/login";
+  const accountLabel = isAdmin
+    ? "Admin Portal"
+    : userRole
+      ? "My Account"
+      : "Sign In";
   const navigate = useNavigate();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -208,10 +218,10 @@ export function Header() {
             </button>
 
             <Link
-              to={isAdmin ? "/admin/products" : "/account"}
+              to={accountHref}
               className="storefront-header__icon-button"
-              aria-label={isAdmin ? "Admin Portal" : "My Account"}
-              title={isAdmin ? "Admin Portal" : "My Account"}
+              aria-label={accountLabel}
+              title={accountLabel}
             >
               <AccountIcon />
             </Link>

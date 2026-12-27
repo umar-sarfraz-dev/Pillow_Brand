@@ -38,6 +38,7 @@ interface CartContextValue {
   subtotalMinor: number;
   currency: string;
   isAdmin: boolean;
+  userRole: string | null;
   addItem: (input: AddToCartInput) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
@@ -173,12 +174,13 @@ export function CartProvider({
       subtotalMinor,
       currency,
       isAdmin,
+      userRole,
       addItem,
       updateQuantity,
       removeItem,
       clearCart,
     };
-  }, [items, isAdmin, addItem, updateQuantity, removeItem, clearCart]);
+  }, [items, isAdmin, userRole, addItem, updateQuantity, removeItem, clearCart]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
@@ -189,6 +191,7 @@ const FALLBACK_CART: CartContextValue = {
   subtotalMinor: 0,
   currency: "PKR",
   isAdmin: false,
+  userRole: null,
   addItem: () => {},
   updateQuantity: () => {},
   removeItem: () => {},

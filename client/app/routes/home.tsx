@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import type { Route } from "./+types/home";
 import { HeroPillowStage } from "../components/HeroPillowStage";
+import { HeroDepthStage, RevealMask } from "../components/motion";
 import { Button, Link } from "../components/ui";
 import { categories } from "../data/categories";
 import { fetchProducts } from "../services/product-api.server";
@@ -304,7 +305,7 @@ export default function Home({
       <section className="home-hero" aria-labelledby="home-hero-title">
         <div className="home-hero__glow" aria-hidden="true" />
         <div className="home-container home-hero__inner">
-          <div className="home-hero__copy">
+          <RevealMask className="home-hero__copy" y={18}>
             <p className="home-eyebrow home-hero__eyebrow">
               Pillow &middot; Home &amp; Living
             </p>
@@ -330,11 +331,11 @@ export default function Home({
                 Explore Categories
               </Link>
             </div>
-          </div>
+          </RevealMask>
 
-          <div className="home-hero__art">
+          <HeroDepthStage className="home-hero__art">
             <HeroPillowStage />
-          </div>
+          </HeroDepthStage>
         </div>
 
         {/* Two-Tone Organic Bottom Wave Transition */}

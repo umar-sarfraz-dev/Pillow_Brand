@@ -1,4 +1,5 @@
 import { Link } from "./ui";
+import { TiltCard } from "./motion";
 
 export interface ProductCardDetails {
   name: string;
@@ -44,7 +45,8 @@ export function ProductCard({
   );
 
   return (
-    <article className="product-card">
+    <TiltCard maxTilt={4.5}>
+      <article className="product-card">
       <div className="product-card__media">
         {to ? (
           <Link
@@ -81,6 +83,7 @@ export function ProductCard({
           </div>
         )}
       </div>
-    </article>
+      </article>
+    </TiltCard>
   );
 }
